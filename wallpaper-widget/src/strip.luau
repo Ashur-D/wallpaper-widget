@@ -150,6 +150,10 @@ local function targetScroll()
   return layouts.firstRow(scene.measures, (scene.view.destination - 1) % #scene.paths + 1, #scene.paths)
 end
 
+local function animationsEnabled()
+  return platform.getSetting("shell.animation.enabled") ~= false
+end
+
 local function useLayout(name)
   if scene.measures.name == name then return end
   local wasReady = scene.listRevision >= 0
@@ -160,10 +164,6 @@ local function useLayout(name)
   if wasReady and animationsEnabled() then scene.layoutFade = 0 end
   -- The arrow keys need it to move by a row.
   platform.state.set("strip-columns", scene.measures.columns)
-end
-
-local function animationsEnabled()
-  return platform.getSetting("shell.animation.enabled") ~= false
 end
 
 -- Usually the panel hides this layer first. It cannot when Noctalia starts it over, for example
