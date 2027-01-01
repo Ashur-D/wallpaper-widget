@@ -1,25 +1,32 @@
 # Wallpaper Widget
 
-A slanted wallpaper carousel across your screen and an interactive bar widget for Noctalia.
+A slanted wallpaper carousel across your screen and an interactive bar widget for Noctalia / Pollen.
 
-![Wallpaper Widget](thumbnail.webp)
+![Wallpaper Widget](wallpaper-widget/thumbnail.webp)
 
 ## Installation
+
+### Add as a plugin source (recommended, auto-updates)
+
+1. Open **Settings → Plugins → Sources & Updates → Add source**.
+2. Choose **Git repository**, give it a name (e.g. `wallpaper-widget`), and enter:
+   ```
+   https://github.com/Ashur-D/wallpaper-widget
+   ```
+3. Search for **Wallpaper Widget** in **Settings → Plugins** and click **Install and enable**.
+
+Updates are picked up automatically when new versions are released (or click **Refresh** in **Settings → Plugins**).
+
+### Manual install
 
 Requires Noctalia 5.8.0+ (plugin API 59).
 
 ```sh
+git clone --depth 1 https://github.com/Ashur-D/wallpaper-widget.git /tmp/wallpaper-widget
 mkdir -p ~/.local/share/noctalia/plugins
-git clone https://github.com/Ashur-D/wallpaper-widget.git ~/.local/share/noctalia/plugins/wallpaper-widget
+cp -r /tmp/wallpaper-widget/wallpaper-widget ~/.local/share/noctalia/plugins/
 noctalia msg config-reload
 noctalia msg plugins enable ashur-d/wallpaper-widget
-```
-
-To update later:
-
-```sh
-git -C ~/.local/share/noctalia/plugins/wallpaper-widget pull
-noctalia msg config-reload
 ```
 
 ## Plugin
