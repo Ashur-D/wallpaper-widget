@@ -220,7 +220,7 @@ local function filterBar()
     table.insert(items, buttons.label({ key = "progress", height = scene.BAR_HEIGHT, padding = buttons.PADDING, fill = scene.BAR_FILL }, {
       ui.label({
         key = "text",
-        text = noctalia.tr("filters.checking", { done = scene.view.analyzed, total = scene.view.toAnalyze }),
+        text = platform.tr("filters.checking", { done = scene.view.analyzed, total = scene.view.toAnalyze }),
         fontSize = 12,
         color = "on_surface_variant",
       }),

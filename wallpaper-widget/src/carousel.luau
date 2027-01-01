@@ -87,7 +87,7 @@ end
 
 function carousel.outputNames()
   local names = {}
-  for _, output in ipairs(noctalia.outputs()) do
+  for _, output in ipairs(platform.outputs()) do
     if output.name then table.insert(names, output.name) end
   end
   table.sort(names)
@@ -95,7 +95,7 @@ function carousel.outputNames()
 end
 
 local function refreshCurrentWallpaper()
-  local path = carousel.targetOutput and noctalia.wallpaperPath(carousel.targetOutput) or library.currentWallpaper()
+  local path = carousel.targetOutput and platform.wallpaperPath(carousel.targetOutput) or library.currentWallpaper()
   carousel.current = path or ""
 end
 
@@ -129,7 +129,7 @@ local function applyFilter(preferredPath)
   else
     local matches = {}
     for order, wp in ipairs(filtered) do
-      local score = noctalia.fuzzyScore(carousel.query, wp.name)
+      local score = platform.fuzzyScore(carousel.query, wp.name)
       if score then
         table.insert(matches, { wallpaper = wp, score = score, order = order })
       end
@@ -354,11 +354,11 @@ end
 
 -- On its own, because scanning a large folder takes much of the script time budget.
 local function loadSoon()
-  if not noctalia.runAsync({ "true" }, carousel.load) then carousel.load() end
+  if not platform.runAsync({ "true" }, carousel.load) then carousel.load() end
 end
 
 local function applyWallpaper(path)
-  if not noctalia.fileExists(path) then
+  if not platform.fileExists(path) then
     loadSoon()
     return
   end
@@ -369,8 +369,8 @@ local function applyWallpaper(path)
   switcher.apply(path, carousel.targetOutput)
   switcher.announce(path, undoId)
   -- The back tells whether it is in use, which Noctalia reports a little later.
-  if carousel.backOf then noctalia.runAsync({ "sleep", "0.1" }, renderIfOpen) end
-  if noctalia.getConfig("close_on_apply") == true then
+  if carousel.backOf then platform.runAsync({ "sleep", "0.1" }, renderIfOpen) end
+  if platform.getConfig("close_on_apply") == true then
     panel.close()
   end
 end
@@ -394,7 +394,7 @@ end
 
 -- The restored wallpaper is only reported once the callback that undid the change returned.
 local function showRestoredWallpaper()
-  noctalia.runAsync({ "sleep", "0.1" }, function()
+  platform.runAsync({ "sleep", "0.1" }, function()
     if not carousel.isOpen then return end
     refreshCurrentWallpaper()
     local index = indexOf(carousel.current)
@@ -479,7 +479,7 @@ end
 function carousel.reveal()
   local selected = carousel.selectedWallpaper()
   if not selected then return end
-  noctalia.revealPath(selected.path)
+  platform.revealPath(selected.path)
   panel.close()
 end
 
@@ -533,7 +533,7 @@ function carousel.requestTrash()
     if success then
       forget(path)
     else
-      noctalia.notifyError(noctalia.tr("panel.title"), noctalia.tr("back.trash_failed"))
+      platform.notifyError(platform.tr("panel.title"), platform.tr("back.trash_failed"))
     end
     renderIfOpen()
   end)
@@ -550,7 +550,7 @@ end
 
 -- Moves up or down by rows, which only the wall has; the other layouts move by one.
 function carousel.stepRow(delta)
-  local columns = layouts.current() == "wall" and noctalia.state.get("strip-columns") or 1
+  local columns = layouts.current() == "wall" and platform.state.get("strip-columns") or 1
   local total = #carousel.wallpapers
   if columns == 1 or total == 0 then
     carousel.step(delta)
@@ -641,7 +641,7 @@ end
 local function recordChange()
   history.refresh()
   for _, name in ipairs(carousel.outputNames()) do
-    if history.isNewest(noctalia.wallpaperPath(name) or "") then return end
+    if history.isNewest(platform.wallpaperPath(name) or "") then return end
   end
   history.record(carousel.current)
 end

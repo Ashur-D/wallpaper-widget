@@ -17,7 +17,7 @@ local HIDE_SECONDS = "0.5"
 local MAX_SLIDE_CARDS = 4
 local MAX_SLIDE_ROWS = 2
 
-local showNames = noctalia.getConfig("show_names") ~= false
+local showNames = platform.getConfig("show_names") ~= false
 local dimFill = ("#000000%02x"):format(math.round(scene.dimAlpha * 255))
 
 local jumpRevision = -1
@@ -101,20 +101,20 @@ local function useLayout(name)
   scene.position = scene.view.destination
   scene.scroll = targetScroll()
   -- The arrow keys need it to move by a row.
-  noctalia.state.set("strip-columns", scene.measures.columns)
+  platform.state.set("strip-columns", scene.measures.columns)
 end
 
 local function animationsEnabled()
-  return noctalia.getSetting("shell.animation.enabled") ~= false
+  return platform.getSetting("shell.animation.enabled") ~= false
 end
 
 -- Usually the panel hides this layer first. It cannot when Noctalia starts it over, for example
 -- because any plugin was updated, and the layer would go on taking every click, unseen.
 local function hideSoon()
   if isLeaving then return end
-  isLeaving = noctalia.runAsync({ "sleep", HIDE_SECONDS }, function()
+  isLeaving = platform.runAsync({ "sleep", HIDE_SECONDS }, function()
     isLeaving = false
-    if not scene.view.open then noctalia.layer.hide("strip") end
+    if not scene.view.open then platform.layer.hide("strip") end
   end)
 end
 
@@ -123,7 +123,7 @@ local function showView(newView)
   scene.view = newView
   if not newView.open then hideSoon() end
   if scene.view.listRevision ~= scene.listRevision then
-    local list = noctalia.state.get("strip-list")
+    local list = platform.state.get("strip-list")
     if list and list.revision == scene.view.listRevision then
       scene.listRevision = list.revision
       scene.paths = list.paths
@@ -170,9 +170,9 @@ function onFrameTick(deltaMs)
   render()
 end
 
-noctalia.state.watch("strip-view", showView)
-noctalia.state.watch("strip-press", function()
+platform.state.watch("strip-view", showView)
+platform.state.watch("strip-press", function()
   local stop = tabs.current()
   if stop then scene.send(stop.action, stop.value, true) end
 end)
-showView(noctalia.state.get("strip-view"))
+showView(platform.state.get("strip-view"))

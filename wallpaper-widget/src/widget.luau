@@ -5,7 +5,7 @@ local switcher = require("./src/switcher.luau")
 local wallpapers = {}
 
 local function tr(key, args)
-  return noctalia.tr(key, args)
+  return platform.tr(key, args)
 end
 
 local function updateTooltip(activePath)
@@ -27,8 +27,8 @@ local shownPaths = nil -- output name -> wallpaper
 -- Notices wallpapers that were changed anywhere, also by Noctalia itself.
 local function followChanges()
   local paths, changed = {}, nil
-  for _, output in ipairs(noctalia.outputs()) do
-    local path = output.name and noctalia.wallpaperPath(output.name)
+  for _, output in ipairs(platform.outputs()) do
+    local path = output.name and platform.wallpaperPath(output.name)
     if path and path ~= "" then
       paths[output.name] = path
       if shownPaths and shownPaths[output.name] and shownPaths[output.name] ~= path then changed = path end
@@ -45,7 +45,7 @@ function update()
 end
 
 function onClick()
-  noctalia.togglePanel("ashur-d/wallpaper-widget:hub")
+  platform.togglePanel("ashur-d/wallpaper-widget:hub")
 end
 
 local function withWallpapers(callback)
@@ -107,7 +107,7 @@ function onRightClick()
     return
   end
   local undoId = switcher.remember(switcher.snapshot())
-  noctalia.runAsync("noctalia msg wallpaper-random", function(result)
+  platform.runAsync("pollen-msg wallpaper-random", function(result)
     if result and result.exitCode == 0 then switcher.announce(library.currentWallpaper(), undoId) end
     updateTooltip()
   end)
@@ -132,7 +132,7 @@ function onScroll(axis, steps, _startsGesture)
     return
   end
   local command = (steps or 0) > 0 and "wallpaper-next" or "wallpaper-previous"
-  noctalia.runAsync("noctalia msg " .. command, function(result)
+  platform.runAsync("pollen-msg " .. command, function(result)
     if result and result.exitCode == 0 then switcher.showOsd(library.currentWallpaper()) end
     updateTooltip()
   end)

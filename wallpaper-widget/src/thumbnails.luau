@@ -1,9 +1,9 @@
 -- Thumbnail cache: names, background generation, and failure tracking.
 local thumbnails = {}
 
-local home = noctalia.getenv("HOME") or "~"
-local xdgCache = noctalia.getenv("XDG_CACHE_HOME")
-local cacheDir = (xdgCache and xdgCache ~= "" and xdgCache or (home .. "/.cache")) .. "/noctalia/wallpaper-widget/thumbnails"
+local home = platform.getenv("HOME") or "~"
+local xdgCache = platform.getenv("XDG_CACHE_HOME")
+local cacheDir = (xdgCache and xdgCache ~= "" and xdgCache or (home .. "/.cache")) .. "/pollen/wallpaper-widget/thumbnails"
 
 -- runAsync stops a command after 5 seconds unless told otherwise; 60 seconds is its maximum.
 local GENERATE_TIMEOUT_MS = 60000
@@ -69,7 +69,7 @@ function thumbnails.tool()
     toolChecked = true
     tool = nil
     for _, name in ipairs({ "magick", "convert", "ffmpeg" }) do
-      if noctalia.commandExists(name) then
+      if platform.commandExists(name) then
         tool = name
         break
       end
@@ -82,10 +82,10 @@ end
 local function targetWidth()
   if not thumbWidth then
     local needed = 0
-    for _, output in ipairs(noctalia.outputs()) do
+    for _, output in ipairs(platform.outputs()) do
       needed = math.max(needed, (output.pixelWidth or output.width or 0) * MIDDLE_CARD_SHARE)
     end
-    needed = needed * (tonumber(noctalia.getConfig("card_size")) or 100) / 100
+    needed = needed * (tonumber(platform.getConfig("card_size")) or 100) / 100
     thumbWidth = WIDTHS[#WIDTHS]
     for _, width in ipairs(WIDTHS) do
       if width >= needed then
@@ -124,7 +124,7 @@ end
 function thumbnails.key(wallpaperPath)
   local cached = keyCache[wallpaperPath]
   if cached then return cached end
-  local info = noctalia.fileInfo(wallpaperPath)
+  local info = platform.fileInfo(wallpaperPath)
   if not info then return nil end
   -- Rounded because the reported time varies slightly between calls.
   local mtime = math.floor((info.mtime or 0) + 0.5)
@@ -149,7 +149,7 @@ local function thumbPath(wallpaperPath)
 end
 
 local function needsThumb(thumb)
-  return not pending[thumb] and not failed[thumb] and not noctalia.fileExists(thumb)
+  return not pending[thumb] and not failed[thumb] and not platform.fileExists(thumb)
 end
 
 local function generate(items, onDone)
@@ -160,12 +160,12 @@ local function generate(items, onDone)
     table.insert(argv, item.dst)
   end
 
-  local started = noctalia.runAsync(argv, function(result)
+  local started = platform.runAsync(argv, function(result)
     -- A batch that ran out of time says nothing about the images it did not reach.
     local conclusive = #items == 1 or not (result and result.timedOut)
     for _, item in ipairs(items) do
       pending[item.dst] = nil
-      if conclusive and not noctalia.fileExists(item.dst) then
+      if conclusive and not platform.fileExists(item.dst) then
         failed[item.dst] = true
         failedPaths[item.src] = true
       end
@@ -195,7 +195,7 @@ function thumbnails.find(wallpaperPath)
   local thumb = thumbPath(wallpaperPath)
   if not thumb then return nil end
   if not ready[thumb] then
-    if not noctalia.fileExists(thumb) then return nil end
+    if not platform.fileExists(thumb) then return nil end
     ready[thumb] = true
   end
   return thumb
@@ -231,7 +231,7 @@ end
 -- Goes on in a callback of its own, to stay within the script time budget.
 local function goOnSoon()
   if isWaiting then return end
-  isWaiting = noctalia.runAsync({ "true" }, function()
+  isWaiting = platform.runAsync({ "true" }, function()
     isWaiting = false
     goOn()
   end)

@@ -34,9 +34,9 @@ local function publish()
     for i, wp in ipairs(sentWallpapers) do
       paths[i] = wp.path
     end
-    noctalia.state.set("strip-list", { revision = listRevision, paths = paths })
+    platform.state.set("strip-list", { revision = listRevision, paths = paths })
   end
-  noctalia.state.set("strip-view", {
+  platform.state.set("strip-view", {
     open = carousel.isOpen,
     listRevision = listRevision,
     jumpRevision = jumpRevision,
@@ -107,7 +107,7 @@ local function toggle(key)
 end
 
 -- Clicks and wheel steps arrive from the layer.
-noctalia.state.watch("strip-click", function(click)
+platform.state.watch("strip-click", function(click)
   if not click or not carousel.isOpen then return end
   -- What follows on these two is not about the buttons, and neither is the mouse.
   if tabSteps and (not click.isFromTab or click.action == "search" or click.action == "preview") then
@@ -134,7 +134,7 @@ noctalia.state.watch("strip-click", function(click)
     carousel.clearRow(click.value)
   elseif click.action == "settings" then
     if visibility.isSaved() then
-      noctalia.openSettings()
+      platform.openSettings()
     else
       opensSettings = true
       panel.close()
@@ -188,7 +188,7 @@ function onKey(chord, pressed, repeated)
     if tabSteps and (chord == "Return" or chord == "Space") then
       if not repeated then
         pressCount = pressCount + 1
-        noctalia.state.set("strip-press", pressCount)
+        platform.state.set("strip-press", pressCount)
       end
       return
     end
@@ -220,11 +220,11 @@ function onOpen(_context)
   tabSteps = nil
   opensSettings = false
   carousel.open()
-  noctalia.layer.show(LAYER_ID)
+  platform.layer.show(LAYER_ID)
 end
 
 local function finishClosing()
-  noctalia.layer.hide(LAYER_ID)
+  platform.layer.hide(LAYER_ID)
   visibility.save(opensSettings)
   opensSettings = false
 end
@@ -232,12 +232,12 @@ end
 function onClose()
   carousel.close()
   publish()
-  if noctalia.getSetting("shell.animation.enabled") == false then
+  if platform.getSetting("shell.animation.enabled") == false then
     finishClosing()
     return
   end
   local token = openToken
-  local isWaiting = noctalia.runAsync({ "sleep", FADE_OUT_SECONDS }, function()
+  local isWaiting = platform.runAsync({ "sleep", FADE_OUT_SECONDS }, function()
     if token == openToken and not carousel.isOpen then finishClosing() end
   end)
   -- Left open, it would take every click.

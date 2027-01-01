@@ -1,12 +1,12 @@
 [[plugin]]
 id = "ashur-d/wallpaper-widget"
 name = "Wallpaper Widget"
-version = "2.0.0"
-updated_at = 1798833549
+version = "2.0.1"
+updated_at = 1798834500
 added_at = 1798833549
 author = "ashur-d"
 license = "MIT"
 icon = "image"
 description = "Slanted wallpaper carousel across your screen, and a bar widget."
-plugin_api = 59
+plugin_api = 1
 tags = ["bar", "panel", "shortcut", "wallpaper"]

@@ -17,19 +17,19 @@ local BUILTIN = {
   { "Tokyo-Night", { "#7aa2f7", "#bb9af7", "#9ece6a", "#1a1b26" }, { "#2e7de9", "#9854f1", "#587539", "#e1e2e7" } },
 }
 
-local home = noctalia.getenv("HOME") or "~"
+local home = platform.getenv("HOME") or "~"
 
 local function directory(own, general, default)
   for _, name in ipairs({ own, general }) do
-    local value = noctalia.getenv(name)
-    if value and value ~= "" then return value .. "/noctalia/" end
+    local value = platform.getenv(name)
+    if value and value ~= "" then return value .. "/pollen/" end
   end
-  return home .. default .. "/noctalia/"
+  return home .. default .. "/pollen/"
 end
 
 local FOLDERS = {
-  community = directory("NOCTALIA_STATE_HOME", "XDG_STATE_HOME", "/.local/state") .. "community-palettes/",
-  custom = directory("NOCTALIA_CONFIG_HOME", "XDG_CONFIG_HOME", "/.config") .. "palettes/",
+  community = directory("POLLEN_STATE_HOME", "XDG_STATE_HOME", "/.local/state") .. "community-palettes/",
+  custom = directory("POLLEN_CONFIG_HOME", "XDG_CONFIG_HOME", "/.config") .. "palettes/",
 }
 
 local list = nil
@@ -63,7 +63,7 @@ function themes.all()
   end
   for _, source in ipairs({ "community", "custom" }) do
     local found = {}
-    for _, filename in ipairs(noctalia.listDir(FOLDERS[source]) or {}) do
+    for _, filename in ipairs(platform.listDir(FOLDERS[source]) or {}) do
       local name = filename:match("^([^.].*)%.json$")
       if name then
         if source == "community" then
@@ -94,8 +94,8 @@ end
 function themes.colors(theme)
   local known = colorsOf[theme.palette]
   if known == nil then
-    local text = noctalia.readFile(theme.file)
-    local palette = text and noctalia.json.decode(text)
+    local text = platform.readFile(theme.file)
+    local palette = text and platform.json.decode(text)
     palette = type(palette) == "table" and palette or {}
     local dark = readVariant(palette.dark) or readVariant(palette)
     local light = readVariant(palette.light) or dark

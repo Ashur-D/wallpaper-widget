@@ -1,7 +1,7 @@
 id = "ashur-d/wallpaper-widget"
 name = "Wallpaper Widget"
-version = "2.0.0"
-plugin_api = 59
+version = "2.0.1"
+plugin_api = 1
 author = "ashur-d"
 license = "MIT"
 icon = "image"
@@ -176,6 +176,6 @@ output = "focused"
 id = "widget"
 entry = "src/widget.luau"
 
-[[shortcut]]
+[[control]]
 id = "toggle"
 entry = "src/shortcut.luau"

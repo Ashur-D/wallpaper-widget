@@ -7,7 +7,7 @@ local places = {} -- path -> number that grows with every change
 local newest = 0
 
 local function stateFile()
-  local dir = noctalia.pluginDataDir()
+  local dir = platform.pluginDataDir()
   return dir and (dir .. "/recent.json") or nil
 end
 
@@ -15,8 +15,8 @@ end
 function history.refresh()
   places, newest = {}, 0
   local file = stateFile()
-  local text = file and noctalia.fileExists(file) and noctalia.readFile(file)
-  local saved = text and noctalia.json.decode(text)
+  local text = file and platform.fileExists(file) and platform.readFile(file)
+  local saved = text and platform.json.decode(text)
   if type(saved) ~= "table" then return end
   -- The file lists the paths from oldest to newest.
   for place, path in ipairs(saved) do
@@ -42,7 +42,7 @@ function history.record(path)
   local first = math.max(1, #paths - MAX_ENTRIES + 1)
   local file = stateFile()
   if file then
-    noctalia.writeFile(file, noctalia.json.encode(table.move(paths, first, #paths, 1, {})))
+    platform.writeFile(file, platform.json.encode(table.move(paths, first, #paths, 1, {})))
   end
 end
 

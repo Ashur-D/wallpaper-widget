@@ -4,8 +4,8 @@ local visibility = {}
 local PLUGIN_ID = "ashur-d/wallpaper-widget"
 local SAVE_SCRIPT = [[
 then=$1; shift
-while [ $# -ge 2 ]; do noctalia msg config-set "$1" "$2"; shift 2; done
-[ "$then" = settings ] && noctalia msg settings-open-plugin ]] .. PLUGIN_ID
+while [ $# -ge 2 ]; do pollen-msg config-set "$1" "$2"; shift 2; done
+[ "$then" = settings ] && pollen-msg settings-open-plugin ]] .. PLUGIN_ID
 
 -- Where the invisible keyboard panel has to be. Older versions had a visible one there, which
 -- could be moved in the settings, and that choice outlives an update.
@@ -16,7 +16,7 @@ local saving = {} -- the same for those on their way to the settings
 
 local function saved(key)
   if saving[key] ~= nil then return saving[key] end
-  return noctalia.getConfig(key) ~= false
+  return platform.getConfig(key) ~= false
 end
 
 function visibility.shown(key)
@@ -29,7 +29,7 @@ function visibility.toggle(key)
 end
 
 local function isMoved(key)
-  local current = noctalia.getConfig(key)
+  local current = platform.getConfig(key)
   return current ~= nil and current ~= PANEL_PLACE[key]
 end
 
@@ -46,7 +46,7 @@ function visibility.save(opensSettings)
   local argv = { "/bin/sh", "-c", SAVE_SCRIPT, "sh", opensSettings and "settings" or "" }
   local function add(key, value)
     table.insert(argv, ('plugin_settings."%s".%s'):format(PLUGIN_ID, key))
-    table.insert(argv, noctalia.json.encode(value))
+    table.insert(argv, platform.json.encode(value))
   end
   for key, value in pairs(chosen) do
     if value ~= saved(key) then
@@ -59,7 +59,7 @@ function visibility.save(opensSettings)
   end
   if #argv == 5 and not opensSettings then return end
   -- Without a callback it goes on when the panel starts over.
-  noctalia.runAsync(argv)
+  platform.runAsync(argv)
 end
 
 return visibility

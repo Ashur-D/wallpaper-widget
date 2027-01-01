@@ -12,7 +12,7 @@ local COLOR_COUNT = 4
 local SCRIPT = [==[
 image=$1; shift
 for style in "$@"; do
-  echo "= $style" $(nice -n 10 noctalia theme "$image" --scheme "$style" --both |
+  echo "= $style" $(nice -n 10 pollen-theme "$image" --scheme "$style" --both |
     grep -E '^ *"(primary|secondary|tertiary|surface)": *"#' | sed 's/.*"\([a-z]*\)": *"\(#[0-9a-fA-F]*\)".*/\1=\2/')
 done 2>/dev/null
 ]==]
@@ -51,7 +51,7 @@ function palettes.get(path, onReady)
   for _, style in ipairs(looks.STYLES) do
     table.insert(argv, style)
   end
-  isRunning = noctalia.runAsync(argv, function(result)
+  isRunning = platform.runAsync(argv, function(result)
     isRunning = false
     cache[path] = parse(result and result.stdout or "")
     if wanted ~= path then palettes.get(wanted, onReady) end

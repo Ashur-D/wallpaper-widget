@@ -126,7 +126,7 @@ end
 -- Reports whole wheel notches. The base moves along, and starts afresh after every pause.
 local function onWheel(offset)
   offset = tonumber(offset) or 0
-  local now = noctalia.nowMs()
+  local now = platform.nowMs()
   if not scene.wheel.base or now - scene.wheel.at > WHEEL_PAUSE_MS then
     scene.wheel.base = scene.wheel.offset or offset
   end

@@ -28,15 +28,15 @@ local saveCount = 0
 local added = nil -- paths of the favorites that exist only because of their theme
 
 local function addedFile()
-  local dir = noctalia.pluginDataDir()
+  local dir = platform.pluginDataDir()
   return dir and dir .. "/themed.json" or nil
 end
 
 local function isAdded(path)
   if not added then
     local file = addedFile()
-    local text = file and noctalia.fileExists(file) and noctalia.readFile(file)
-    local saved = text and noctalia.json.decode(text)
+    local text = file and platform.fileExists(file) and platform.readFile(file)
+    local saved = text and platform.json.decode(text)
     added = {}
     for _, known in ipairs(type(saved) == "table" and saved or {}) do
       added[known] = true
@@ -53,7 +53,7 @@ local function setAdded(path, value)
     table.insert(paths, known)
   end
   local file = addedFile()
-  if file then noctalia.writeFile(file, noctalia.json.encode(paths)) end
+  if file then platform.writeFile(file, platform.json.encode(paths)) end
 end
 
 -- Forgets those whose star was removed elsewhere: a star that comes back is the user's own.
@@ -71,9 +71,9 @@ end
 -- Like Noctalia reads the path of a favorite.
 local function expand(path)
   if path:sub(1, 6) == "color:" then return path end
-  path = path:gsub("%${([^}]*)}", function(name) return noctalia.getenv(name) or "" end)
-  path = path:gsub("%$([%a_][%w_]*)", function(name) return noctalia.getenv(name) or "" end)
-  path = noctalia.expandPath(path):gsub("/+", "/")
+  path = path:gsub("%${([^}]*)}", function(name) return platform.getenv(name) or "" end)
+  path = path:gsub("%$([%a_][%w_]*)", function(name) return platform.getenv(name) or "" end)
+  path = platform.expandPath(path):gsub("/+", "/")
   local count
   repeat
     path, count = path:gsub("/%./", "/")
@@ -122,11 +122,11 @@ end
 -- The export leaves out configuration for the whole system. Its favorites count as long as the
 -- user has none, and would be lost by saving others.
 local function hasSystemFavorites()
-  local folders = noctalia.getenv("XDG_CONFIG_DIRS")
+  local folders = platform.getenv("XDG_CONFIG_DIRS")
   if not folders or folders == "" then folders = "/etc/xdg" end
   for folder in folders:gmatch("[^:]+") do
-    for _, name in ipairs(noctalia.listDir(folder .. "/noctalia") or {}) do
-      local text = name:match("%.toml$") and noctalia.readFile(folder .. "/noctalia/" .. name)
+    for _, name in ipairs(platform.listDir(folder .. "/noctalia") or {}) do
+      local text = name:match("%.toml$") and platform.readFile(folder .. "/pollen/" .. name)
       if text and text:find("favorite", 1, true) then return true end
     end
   end
@@ -136,7 +136,7 @@ end
 -- Calls onDone with the favorites, or with nil unless every one of them is understood, because
 -- they can only be saved all together.
 local function read(onDone)
-  return noctalia.runAsync({ "noctalia", "config", "export", "merged", "--credentials", "omit" }, function(result)
+  return platform.runAsync({ "pollen-desktop", "config", "export", "merged", "--credentials", "omit" }, function(result)
     local isComplete = result and result.exitCode == 0 and not result.stdoutTruncated
     local config = isComplete and toml.decode(result.stdout or "")
     if not config then return onDone(nil) end
@@ -184,7 +184,7 @@ local function save(onDone)
     isSaving = false
     if not isSaved then
       changes = {}
-      noctalia.notifyError(noctalia.tr("panel.title"), noctalia.tr("look.save_failed"))
+      platform.notifyError(platform.tr("panel.title"), platform.tr("look.save_failed"))
       looks.refresh(onDone)
       return
     end
@@ -202,8 +202,8 @@ local function save(onDone)
       change(list, item, stars)
     end
     changes = {}
-    local argv = { "noctalia", "msg", "config-set", "wallpaper.favorite", encode(list) }
-    local isWriting = noctalia.runAsync(argv, function(result)
+    local argv = { "pollen-msg", "config-set", "wallpaper.favorite", encode(list) }
+    local isWriting = platform.runAsync(argv, function(result)
       local isSaved = result ~= nil and result.exitCode == 0 and (result.stdout or ""):match("^ok") ~= nil
       if isSaved then
         for path, value in pairs(stars) do
@@ -243,9 +243,9 @@ end
 
 -- Whether wallpapers without a mode of their own are shown in dark mode.
 function looks.isDarkByDefault()
-  local mode = noctalia.getSetting("theme.mode")
+  local mode = platform.getSetting("theme.mode")
   if mode == "dark" or mode == "light" then return mode == "dark" end
-  return noctalia.isDarkMode()
+  return platform.isDarkMode()
 end
 
 return looks

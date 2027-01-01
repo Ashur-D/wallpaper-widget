@@ -3,19 +3,19 @@
 local layouts = require("./layouts.luau")
 
 local screenWidth, screenHeight = 1920, 1080
-for _, output in ipairs(noctalia.outputs()) do
+for _, output in ipairs(platform.outputs()) do
   if output.name == layer.outputName() then
     screenWidth, screenHeight = output.width, output.height
   end
 end
 -- The layer's own sizes are multiplied by the interface scale.
-local uiScale = tonumber(noctalia.getSetting("accessibility.ui_scale")) or 1
+local uiScale = tonumber(platform.getSetting("accessibility.ui_scale")) or 1
 screenWidth, screenHeight = screenWidth / uiScale, screenHeight / uiScale
 local SCROLL_INSET_X, SCROLL_INSET_Y = 4 / uiScale, 8 / uiScale -- built into scroll areas, not scaled
 
 -- Reads a number from the settings.
 local function setting(key, default, min, max)
-  return math.clamp(tonumber(noctalia.getConfig(key)) or default, min, max)
+  return math.clamp(tonumber(platform.getConfig(key)) or default, min, max)
 end
 
 local cardSize = setting("card_size", 100, 60, 125) / 100
@@ -76,12 +76,12 @@ local scene = {
 local clickCount = 0
 
 function scene.tr(key)
-  return noctalia.tr(key)
+  return platform.tr(key)
 end
 
 function scene.send(action, value, isFromTab)
   clickCount = clickCount + 1
-  noctalia.state.set("strip-click", { id = clickCount, listRevision = scene.listRevision, action = action, value = value, isFromTab = isFromTab })
+  platform.state.set("strip-click", { id = clickCount, listRevision = scene.listRevision, action = action, value = value, isFromTab = isFromTab })
 end
 
 -- There is no skew property. A horizontal skew equals a rotation, an uneven scale and another

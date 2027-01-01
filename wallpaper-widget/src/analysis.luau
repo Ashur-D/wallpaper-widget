@@ -58,7 +58,7 @@ local running = false
 local continueTo = function(_count) end
 
 local function storeFile()
-  local dir = noctalia.pluginDataDir()
+  local dir = platform.pluginDataDir()
   return dir and (dir .. "/image-info.json") or nil
 end
 
@@ -66,8 +66,8 @@ local function loadStored()
   if stored then return end
   stored = {}
   local file = storeFile()
-  local text = file and noctalia.fileExists(file) and noctalia.readFile(file)
-  local saved = text and noctalia.json.decode(text)
+  local text = file and platform.fileExists(file) and platform.readFile(file)
+  local saved = text and platform.json.decode(text)
   if type(saved) == "table" and saved.format == FORMAT and type(saved.images) == "table" then
     stored = saved.images
   end
@@ -76,7 +76,7 @@ end
 local function save()
   local file = storeFile()
   if file and next(stored) then
-    noctalia.writeFile(file, noctalia.json.encode({ format = FORMAT, images = stored }))
+    platform.writeFile(file, platform.json.encode({ format = FORMAT, images = stored }))
   end
 end
 
@@ -187,7 +187,7 @@ local function read(items, onDone)
     table.insert(argv, item.path)
     table.insert(argv, thumbnails.find(item.path) or item.path)
   end
-  return noctalia.runAsync(argv, function(result)
+  return platform.runAsync(argv, function(result)
     readOutput(items, result and result.stdout or "")
     -- A batch that ran out of time says nothing about the images it did not reach.
     local isConclusive = #items == 1 or not (result and result.timedOut)
@@ -244,15 +244,15 @@ function analysis.start(wallpapers, onProgress)
     if batches > savedBatches and (done or batches - savedBatches >= BATCHES_PER_SAVE) then
       savedBatches = batches
       save()
-      running = noctalia.runAsync({ "true" }, step)
+      running = platform.runAsync({ "true" }, step)
       return
     end
-    local now = noctalia.nowMs()
+    local now = platform.nowMs()
     if analysis.checked < cursor - 1 and (done or now - progressAt >= PROGRESS_INTERVAL_MS) then
       progressAt = now
       analysis.checked = cursor - 1
       onProgress()
-      running = noctalia.runAsync({ "true" }, step)
+      running = platform.runAsync({ "true" }, step)
       return
     end
     running = cursor <= limit
@@ -270,14 +270,14 @@ function analysis.start(wallpapers, onProgress)
     end
 
     if #items == 0 then
-      running = noctalia.runAsync({ "true" }, step)
+      running = platform.runAsync({ "true" }, step)
       return
     end
 
     running = read(items, function()
       if token ~= runToken then return end
       batches = batches + 1
-      running = noctalia.runAsync({ "true" }, step)
+      running = platform.runAsync({ "true" }, step)
     end)
   end
 

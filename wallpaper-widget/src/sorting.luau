@@ -16,7 +16,7 @@ local shuffleKeys = {}
 -- What each mode sorts by, lowest first.
 local KEYS = {
   newest = function(path)
-    local info = noctalia.fileInfo(path)
+    local info = platform.fileInfo(path)
     return -(info and info.mtime or 0)
   end,
   recent = function(path) return -history.place(path) end,
@@ -42,14 +42,14 @@ local KEYS = {
 }
 
 local function stateFile()
-  local dir = noctalia.pluginDataDir()
+  local dir = platform.pluginDataDir()
   return dir and (dir .. "/sort-order") or nil
 end
 
 function sorting.mode()
   if not mode then
     local file = stateFile()
-    local saved = file and noctalia.fileExists(file) and noctalia.readFile(file) or ""
+    local saved = file and platform.fileExists(file) and platform.readFile(file) or ""
     saved = (saved or ""):gsub("%s+$", "")
     mode = table.find(sorting.MODES, saved) and saved or "name"
   end
@@ -60,7 +60,7 @@ function sorting.setMode(newMode)
   if not table.find(sorting.MODES, newMode) then return end
   mode = newMode
   local file = stateFile()
-  if file then noctalia.writeFile(file, newMode .. "\n") end
+  if file then platform.writeFile(file, newMode .. "\n") end
 end
 
 -- Whether a mode depends on what is read from the images.

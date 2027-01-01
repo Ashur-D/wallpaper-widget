@@ -14,14 +14,14 @@ local FAN_HEIGHT = 1.3 -- room for the turned cards, as a share of the main one
 local current = nil
 
 local function stateFile()
-  local dir = noctalia.pluginDataDir()
+  local dir = platform.pluginDataDir()
   return dir and (dir .. "/layout") or nil
 end
 
 function layouts.current()
   if not current then
     local file = stateFile()
-    local saved = file and noctalia.fileExists(file) and noctalia.readFile(file) or ""
+    local saved = file and platform.fileExists(file) and platform.readFile(file) or ""
     saved = (saved or ""):gsub("%s+$", "")
     current = table.find(layouts.NAMES, saved) and saved or "strip"
   end
@@ -32,7 +32,7 @@ function layouts.set(name)
   if not table.find(layouts.NAMES, name) then return end
   current = name
   local file = stateFile()
-  if file then noctalia.writeFile(file, name .. "\n") end
+  if file then platform.writeFile(file, name .. "\n") end
 end
 
 -- The sizes a layout works with. `height` is the room all of its cards take.

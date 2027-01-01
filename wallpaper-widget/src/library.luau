@@ -1,7 +1,7 @@
 -- Wallpaper discovery shared by the carousel panel and the bar widget.
 local library = {}
 
-local home = noctalia.getenv("HOME") or "~"
+local home = platform.getenv("HOME") or "~"
 local scannedRootDir = nil
 local scannedDirMtimes = {}
 local loadToken = 0
@@ -48,11 +48,11 @@ end
 
 local function scanDirRecursive(dir, list, depth)
   if depth > 2 then return end
-  local dirInfo = noctalia.fileInfo(dir)
+  local dirInfo = platform.fileInfo(dir)
   if dirInfo then
     scannedDirMtimes[dir] = dirInfo.mtime
   end
-  local entries = noctalia.listDir(dir)
+  local entries = platform.listDir(dir)
   if not entries then return end
 
   for _, name in ipairs(entries) do
@@ -61,7 +61,7 @@ local function scanDirRecursive(dir, list, depth)
       if isImage(name) then
         table.insert(list, makeEntry(fullPath, name))
       else
-        local info = noctalia.fileInfo(fullPath)
+        local info = platform.fileInfo(fullPath)
         if info and info.isDir then
           scanDirRecursive(fullPath, list, depth + 1)
         end
@@ -76,9 +76,9 @@ end
 
 -- The folder chosen in this plugin's settings, or nil when Noctalia's own folder applies.
 function library.customDirectory()
-  local configured = noctalia.getConfig("wallpaper_dir")
+  local configured = platform.getConfig("wallpaper_dir")
   if type(configured) == "string" and configured ~= "" then
-    return withoutSlash(noctalia.expandPath(configured))
+    return withoutSlash(platform.expandPath(configured))
   end
   return nil
 end
@@ -86,17 +86,17 @@ end
 local function directory()
   local custom = library.customDirectory()
   if custom then return custom end
-  local dir = noctalia.wallpaperDirectory()
+  local dir = platform.wallpaperDirectory()
   if dir and dir ~= "" then return withoutSlash(dir) end
   return home .. "/Pictures/wallpapers"
 end
 
 function library.currentWallpaper()
-  local focused = noctalia.focusedOutputName()
-  local path = focused and noctalia.wallpaperPath(focused)
+  local focused = platform.focusedOutputName()
+  local path = focused and platform.wallpaperPath(focused)
   if path and path ~= "" then return path end
-  for _, output in ipairs(noctalia.outputs()) do
-    path = output.name and noctalia.wallpaperPath(output.name)
+  for _, output in ipairs(platform.outputs()) do
+    path = output.name and platform.wallpaperPath(output.name)
     if path and path ~= "" then return path end
   end
   return nil
@@ -106,7 +106,7 @@ end
 function library.isStale()
   if directory() ~= scannedRootDir then return true end
   for dirPath, scannedMtime in pairs(scannedDirMtimes) do
-    local dirInfo = noctalia.fileInfo(dirPath)
+    local dirInfo = platform.fileInfo(dirPath)
     -- The reported time of an unchanged folder varies slightly between calls.
     if not dirInfo or math.abs(dirInfo.mtime - scannedMtime) > 0.01 then return true end
   end
@@ -139,7 +139,7 @@ function library.load(callback)
   end
   table.insert(argv, ")")
 
-  local started = noctalia.runAsync(argv, function(result)
+  local started = platform.runAsync(argv, function(result)
     if token ~= loadToken then return end
     -- One unreadable folder makes it fail, although the rest is found.
     if result and result.stdout then
@@ -149,7 +149,7 @@ function library.load(callback)
           local folder, filename = line:match("^(.*)/([^/]+)$")
           table.insert(list, makeEntry(line, filename))
           if not scannedDirMtimes[folder] then
-            local info = noctalia.fileInfo(folder)
+            local info = platform.fileInfo(folder)
             scannedDirMtimes[folder] = info and info.mtime
           end
         end
