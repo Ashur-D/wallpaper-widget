@@ -1,7 +1,7 @@
 -- The selected wallpaper on the whole screen, with its thumbnail until it is loaded.
-local scene = require("./src/scene.luau")
-local texts = require("./src/texts.luau")
-local thumbnails = require("./src/thumbnails.luau")
+local scene = require("./scene.luau")
+local texts = require("./texts.luau")
+local thumbnails = require("./thumbnails.luau")
 
 local preview = {}
 

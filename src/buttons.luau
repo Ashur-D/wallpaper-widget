@@ -1,6 +1,6 @@
 -- The slanted buttons and labels around the cards.
-local scene = require("./src/scene.luau")
-local tabs = require("./src/tabs.luau")
+local scene = require("./scene.luau")
+local tabs = require("./tabs.luau")
 
 local buttons = {
   PADDING = 14,

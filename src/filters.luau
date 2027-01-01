@@ -1,5 +1,5 @@
 -- Narrows the carousel down by color, shape and size of the wallpapers.
-local analysis = require("./src/analysis.luau")
+local analysis = require("./analysis.luau")
 
 local filters = {
   choice = {}, -- the chosen color, shape and size; absent ones do not filter

@@ -1,6 +1,6 @@
 -- What stands below and in place of the cards: the name, shortcuts and messages.
-local buttons = require("./src/buttons.luau")
-local scene = require("./src/scene.luau")
+local buttons = require("./buttons.luau")
+local scene = require("./scene.luau")
 
 local texts = {
   HINT_HEIGHT = 30,

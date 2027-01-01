@@ -1,6 +1,6 @@
 -- What can be found out about a wallpaper file and done with it.
-local analysis = require("./src/analysis.luau")
-local filters = require("./src/filters.luau")
+local analysis = require("./analysis.luau")
+local filters = require("./filters.luau")
 
 local actions = {}
 

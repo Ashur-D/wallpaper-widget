@@ -1,5 +1,5 @@
 -- Size and colors of the wallpapers, read once in the background and remembered.
-local thumbnails = require("./src/thumbnails.luau")
+local thumbnails = require("./thumbnails.luau")
 
 local analysis = {
   COLORS = { "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "gray" },

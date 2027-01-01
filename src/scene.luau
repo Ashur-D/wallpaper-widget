@@ -1,6 +1,6 @@
 -- What all parts of the drawing share: the size of the screen, the look settings, what is shown
 -- right now, and slanting.
-local layouts = require("./src/layouts.luau")
+local layouts = require("./layouts.luau")
 
 local screenWidth, screenHeight = 1920, 1080
 for _, output in ipairs(noctalia.outputs()) do
