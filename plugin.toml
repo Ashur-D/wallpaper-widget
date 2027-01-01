@@ -152,7 +152,7 @@ visible_when = { key = "notify_on_change", values = ["never"] }
 # A small panel for the keyboard, hidden behind the middle card of the strip layer.
 [[panel]]
 id = "hub"
-entry = "panel.luau"
+entry = "src/panel.luau"
 width = 1
 height = 1
 placement = "floating"
@@ -165,7 +165,7 @@ capture_keys = ["Left", "Right", "Up", "Down", "Return", "Space", "slash", "shif
 
 [[layer]]
 id = "strip"
-entry = "strip.luau"
+entry = "src/strip.luau"
 layer = "overlay"
 anchors = ["top", "bottom", "left", "right"]
 exclusive_zone = -1
@@ -174,8 +174,8 @@ output = "focused"
 
 [[widget]]
 id = "widget"
-entry = "widget.luau"
+entry = "src/widget.luau"
 
 [[shortcut]]
 id = "toggle"
-entry = "shortcut.luau"
+entry = "src/shortcut.luau"
