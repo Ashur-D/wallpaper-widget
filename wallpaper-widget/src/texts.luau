@@ -76,7 +76,7 @@ function texts.message()
     table.insert(lines, ui.label({ key = "hint", text = tr("panel.empty_hint"), fontSize = 12, color = "on_surface_variant" }))
   end
   return ui.row({ key = "message", align = "center", justify = "center" }, {
-    skewed(scene.cardSkew, { width = scene.wideWidth, height = scene.cardHeight }, {
+    skewed(scene.faceSkew, { width = scene.wideWidth, height = scene.cardHeight }, {
       width = scene.wideWidth,
       height = scene.cardHeight,
       align = "center",

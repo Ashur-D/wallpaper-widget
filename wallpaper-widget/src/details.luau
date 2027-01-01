@@ -108,7 +108,7 @@ function details.draw()
     translateX = (scene.screenWidth - slantedWidth) / 2,
     translateY = (scene.measures.height - backHeight) / 2 - 2 * scene.measures.height,
   }, {
-    skewed(scene.cardSkew, { width = scene.backWidth, height = backHeight }, { width = scene.backWidth, height = backHeight }, {
+    skewed(scene.faceSkew, { width = scene.backWidth, height = backHeight }, { width = scene.backWidth, height = backHeight }, {
       ui.column({
         key = "face",
         width = scene.backWidth,

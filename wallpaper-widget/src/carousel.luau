@@ -571,11 +571,11 @@ function carousel.setLayout(name)
   hooks.render()
 end
 
-local function cycleLayout()
+local function cycleLayout(delta)
   if #carousel.all == 0 then return end
   carousel.row = "layout"
-  local at = table.find(layouts.NAMES, layouts.current())
-  carousel.setLayout(layouts.NAMES[at % #layouts.NAMES + 1])
+  local at = table.find(layouts.NAMES, layouts.current()) or 1
+  carousel.setLayout(layouts.NAMES[(at - 1 + (delta or 1)) % #layouts.NAMES + 1])
 end
 
 function carousel.setQuery(text)
@@ -620,7 +620,9 @@ function carousel.handleKey(chord, repeated)
     -- While searching, it is easily pressed for the text.
     if not carousel.searching then carousel.requestTrash() end
   elseif chord == "v" then
-    cycleLayout()
+    cycleLayout(1)
+  elseif chord == "shift+v" or chord == "shift+V" then
+    cycleLayout(-1)
   elseif chord == "t" or chord == "l" then
     carousel.toggleRow("look")
   elseif chord == "f" then

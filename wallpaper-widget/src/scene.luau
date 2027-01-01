@@ -23,7 +23,7 @@ local cardGap = setting("card_gap", 3, 0, 40)
 local cornerRadius = setting("corner_radius", 12, 0, 40)
 local slant = setting("slant", 7, 0, 20) / 100
 
-local measures = layouts.measure("strip", screenWidth, screenHeight, cardSize, cardGap)
+local measures = layouts.measure("strip", screenWidth, screenHeight, cardSize, cardGap, slant)
 local wideWidth, cardHeight = measures.mainWidth, measures.mainHeight
 -- The back needs room for its buttons, also with small cards.
 local backWidth = math.min(screenWidth - 40, math.max(wideWidth, 600))
@@ -65,6 +65,7 @@ local scene = {
   position = 1,
   scroll = 0, -- first row of the wall
   fade = 1,
+  layoutFade = 1,
   turn = 0, -- from 0, the front of the middle card, to 1, its back
   back = nil, -- what the back shows, kept until the card has turned
   hovered = nil, -- key of the button under the pointer
@@ -103,6 +104,7 @@ end
 local stripSkew, straight = skewProps(-slant), skewProps(0)
 local barSlant = slant > 0 and 0.3 or 0
 scene.cardSkew = stripSkew
+scene.faceSkew = stripSkew
 scene.barSkew = skewProps(-barSlant)
 scene.uprightSkew = skewProps(barSlant)
 
@@ -117,8 +119,9 @@ function scene.skewed(skew, props, innerProps, children, rotation)
 end
 
 function scene.useLayout(name)
-  scene.measures = layouts.measure(name, screenWidth, screenHeight, cardSize, cardGap)
-  scene.cardSkew = name == "strip" and stripSkew or straight
+  scene.measures = layouts.measure(name, screenWidth, screenHeight, cardSize, cardGap, slant)
+  scene.cardSkew = name == "bias" and skewProps(-scene.measures.skew) or name == "strip" and stripSkew or straight
+  scene.faceSkew = name == "strip" and stripSkew or straight
 end
 
 return scene

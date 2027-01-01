@@ -41,6 +41,8 @@
     "tab": "Tab"
   },
   "layout": {
+    "bias": "Bias",
+    "crescents": "Crescents",
     "fan": "Fan",
     "stack": "Stack",
     "strip": "Strip",

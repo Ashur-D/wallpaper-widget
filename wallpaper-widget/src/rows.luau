@@ -16,6 +16,8 @@ local LAYOUT_GLYPHS = {
   stack = "stack-2",
   fan = "cards",
   wall = "layout-grid",
+  bias = "slashes",
+  crescents = "moon-2",
 }
 
 local SORT_GLYPHS = {

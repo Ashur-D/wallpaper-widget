@@ -12,6 +12,7 @@ local texts = require("./src/texts.luau")
 local TALLEST_ROW = 2 * scene.BAR_HEIGHT + buttons.GAP -- one with two lines
 local SLIDE_TIME_MS = 80
 local FADE_TIME_MS = 45
+local LAYOUT_FADE_TIME_MS = 45
 local TURN_TIME_MS = 70
 local HIDE_SECONDS = "0.5"
 local MAX_SLIDE_CARDS = 4
@@ -49,11 +50,66 @@ local function render()
   local showButtons = scene.view.showButtons or scene.view.tabSteps ~= nil
   -- What is typed shows in the first one.
   if not showButtons then barButtons = scene.view.searching and { barButtons[1] } or {} end
-  local children = { buttons.names(barButtons), rows.main(barButtons) }
+  local nameNode = buttons.names(barButtons)
+  local mainNode = rows.main(barButtons)
   local barStops = tabs.takeDrawn()
   local row, isTall = rows.open()
-  if row then table.insert(children, row) end
   local rowStops = tabs.takeDrawn()
+
+  if scene.measures.isStage and hasCards then
+    local carouselNode = cards.draw()
+    local bottomItems, bottomHeight = {}, 0
+    if showNames then
+      table.insert(bottomItems, texts.footer())
+      bottomHeight = bottomHeight + texts.HINT_HEIGHT
+    end
+    if scene.view.showHints then
+      if #bottomItems > 0 then bottomHeight = bottomHeight + scene.ROW_GAP end
+      table.insert(bottomItems, texts.hints())
+      bottomHeight = bottomHeight + texts.HINT_HEIGHT
+    end
+    if tabs.finish(barStops, rowStops, tabs.takeDrawn(), showButtons) then
+      render()
+      return
+    end
+    local topItems = { nameNode, mainNode }
+    local topHeight = 26 + scene.ROW_GAP + scene.BAR_HEIGHT
+    if row then
+      table.insert(topItems, row)
+      topHeight = topHeight + scene.ROW_GAP + (isTall and TALLEST_ROW or scene.BAR_HEIGHT)
+    end
+    local screenChildren = {
+      carouselNode,
+      ui.column({
+        key = "stage-top",
+        width = scene.screenWidth,
+        height = topHeight,
+        gap = scene.ROW_GAP,
+        translateY = -scene.screenHeight + 16,
+      }, topItems),
+    }
+    if #bottomItems > 0 then
+      table.insert(screenChildren, ui.column({
+        key = "stage-bottom",
+        width = scene.screenWidth,
+        height = bottomHeight,
+        gap = scene.ROW_GAP,
+        translateY = -topHeight - bottomHeight - 24,
+      }, bottomItems))
+    end
+    layer.render(ui.column({
+      key = "screen",
+      width = scene.screenWidth,
+      height = scene.screenHeight,
+      align = "start",
+      opacity = scene.fade,
+    }, screenChildren))
+    if not scene.isHoveredShown then scene.hovered = nil end
+    return
+  end
+
+  local children = { nameNode, mainNode }
+  if row then table.insert(children, row) end
   if not hasCards then
     table.insert(children, texts.message())
   else
@@ -90,16 +146,18 @@ scene.render = render
 
 -- The row that the wall should start with.
 local function targetScroll()
-  if scene.measures.name ~= "wall" or #scene.paths == 0 then return 0 end
+  if not scene.measures.isGrid or #scene.paths == 0 then return 0 end
   return layouts.firstRow(scene.measures, (scene.view.destination - 1) % #scene.paths + 1, #scene.paths)
 end
 
 local function useLayout(name)
   if scene.measures.name == name then return end
+  local wasReady = scene.listRevision >= 0
   scene.useLayout(name)
   scene.wheel.base = nil
   scene.position = scene.view.destination
   scene.scroll = targetScroll()
+  if wasReady and animationsEnabled() then scene.layoutFade = 0 end
   -- The arrow keys need it to move by a row.
   platform.state.set("strip-columns", scene.measures.columns)
 end
@@ -142,12 +200,12 @@ local function showView(newView)
     scene.position = scene.view.destination
     scene.scroll = targetScroll()
   end
-  if not animationsEnabled() then scene.fade, scene.turn = target, scene.view.back and 1 or 0 end
+  if not animationsEnabled() then scene.fade, scene.layoutFade, scene.turn = target, 1, scene.view.back and 1 or 0 end
   if scene.view.open and scene.fade == 0 then scene.fade = 1 end
   scene.position = math.clamp(scene.position, scene.view.destination - MAX_SLIDE_CARDS, scene.view.destination + MAX_SLIDE_CARDS)
   local row = targetScroll()
   scene.scroll = math.clamp(scene.scroll, row - MAX_SLIDE_ROWS, row + MAX_SLIDE_ROWS)
-  setTicking(scene.position ~= scene.view.destination or scene.scroll ~= row or scene.fade ~= target or scene.turn ~= (scene.view.back and 1 or 0))
+  setTicking(scene.position ~= scene.view.destination or scene.scroll ~= row or scene.fade ~= target or scene.layoutFade ~= 1 or scene.turn ~= (scene.view.back and 1 or 0))
   render()
 end
 
@@ -164,10 +222,11 @@ function onFrameTick(deltaMs)
   local row = targetScroll()
   scene.scroll = approach(scene.scroll, row, delta, SLIDE_TIME_MS, 0.003)
   scene.fade = approach(scene.fade, target, delta, FADE_TIME_MS, 0.01)
+  scene.layoutFade = approach(scene.layoutFade, 1, delta, LAYOUT_FADE_TIME_MS, 0.01)
   local turnTarget = scene.view.back and 1 or 0
   scene.turn = approach(scene.turn, turnTarget, delta, TURN_TIME_MS, 0.01)
   if scene.turn == 0 then scene.back = nil end
-  if scene.position == scene.view.destination and scene.scroll == row and scene.fade == target and scene.turn == turnTarget then setTicking(false) end
+  if scene.position == scene.view.destination and scene.scroll == row and scene.fade == target and scene.layoutFade == 1 and scene.turn == turnTarget then setTicking(false) end
   render()
 end
 

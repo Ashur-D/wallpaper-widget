@@ -1,7 +1,7 @@
 -- The ways to arrange the wallpapers. The choice is remembered.
 local layouts = {}
 
-layouts.NAMES = { "strip", "stack", "fan", "wall" }
+layouts.NAMES = { "strip", "stack", "fan", "wall", "bias", "crescents" }
 
 local STACK_REACH, FAN_REACH = 5, 6 -- how many cards show on each side
 local WALL_COLUMNS = 5
@@ -36,7 +36,7 @@ function layouts.set(name)
 end
 
 -- The sizes a layout works with. `height` is the room all of its cards take.
-function layouts.measure(name, screenWidth, screenHeight, size, gap)
+function layouts.measure(name, screenWidth, screenHeight, size, gap, slant)
   -- The main card is 16:9 and leaves room for others on narrow screens too.
   local mainWidth = math.floor(math.min(screenWidth * 0.463, screenHeight * 0.48 * 16 / 9) * size)
   mainWidth = math.min(mainWidth, math.floor((screenHeight - OTHER_ROWS_HEIGHT) * 16 / 9))
@@ -53,6 +53,10 @@ function layouts.measure(name, screenWidth, screenHeight, size, gap)
     height = mainHeight,
     gap = gap,
     columns = 1,
+    isGrid = name == "wall",
+    isRow = name == "strip" or name == "bias",
+    isStage = name == "bias" or name == "crescents",
+    hasBackdrop = name == "bias" or name == "crescents",
   }
   if name == "strip" then
     measures.sliceWidth = math.max(48, math.floor(mainWidth * 0.113))
@@ -68,6 +72,15 @@ function layouts.measure(name, screenWidth, screenHeight, size, gap)
     measures.tileWidth, measures.tileHeight = width, height
     measures.height = rows * (height + gap) - gap
     measures.left = (screenWidth - columns * (width + gap) + gap) / 2
+  elseif name == "bias" then
+    measures.height = screenHeight
+    measures.skew = math.min(0.45, (slant or 0) * 4)
+    measures.overhang = measures.skew * screenHeight / 2
+    measures.edge = screenWidth * 0.6
+    measures.bandWidth = (screenWidth + measures.overhang - measures.edge) * (1 - 0.78) / (1 - 0.78 ^ 5)
+  elseif name == "crescents" then
+    measures.height = screenHeight
+    measures.disc = screenHeight * 0.47 * math.min(size, 1)
   end
   return measures
 end
@@ -187,12 +200,62 @@ local function wallSlots(measures, scroll, destination, count)
   return slots
 end
 
+local function biasSlots(measures, position, count)
+  if count <= 1 then return {} end
+  local BANDS, RATIO = 5, 0.78
+  local function edge(offset)
+    if offset < 1 then return mix(-measures.overhang, measures.edge, offset) end
+    return measures.edge + measures.bandWidth * (1 - RATIO ^ (offset - 1)) / (1 - RATIO)
+  end
+  local slots = {}
+  for place = math.floor(position) + 1, math.ceil(position) + BANDS do
+    local offset = place - position
+    local x = edge(offset)
+    table.insert(slots, {
+      place = place,
+      x = x,
+      y = 0,
+      width = math.max(1, edge(offset + 1) - x - measures.gap),
+      height = measures.height,
+      radius = 0,
+      shade = 0.08 + 0.06 * math.max(0, offset - 1),
+      opacity = math.clamp(offset / 0.5, 0, 1),
+    })
+  end
+  return slots
+end
+
+local function crescentSlots(measures, position, count)
+  if count <= 1 then return {} end
+  local DISCS, RATIO = 3, 0.68
+  local W, H = measures.screenWidth, measures.height
+  local cover = math.sqrt(W * W + H * H / 4) * 1.35
+  local slots = {}
+  for place = math.floor(position) + 1, math.ceil(position) + DISCS do
+    local offset = place - position
+    local radius = offset < 1 and mix(cover, measures.disc, 1 - (1 - offset) ^ 2) or measures.disc * RATIO ^ (offset - 1)
+    table.insert(slots, {
+      place = place,
+      x = W - 0.25 * math.min(radius, measures.disc) - radius,
+      y = H / 2 + 0.5 * math.max(0, measures.disc - radius) - radius,
+      width = 2 * radius,
+      height = 2 * radius,
+      radius = radius,
+      shade = 0.06 * math.max(0, offset - 1),
+      opacity = math.min(math.clamp(offset / 0.5, 0, 1), math.clamp(DISCS + 1 - offset, 0, 1)),
+    })
+  end
+  return slots
+end
+
 -- Where the cards are, from back to front: { place, x, y, width, height, shade, rotation, opacity }.
 -- position is the place in the middle; scroll is the first row that the wall shows.
 function layouts.slots(measures, position, scroll, destination, count)
   if measures.name == "stack" then return stackSlots(measures, position, destination, count) end
   if measures.name == "fan" then return fanSlots(measures, position, destination, count) end
   if measures.name == "wall" then return wallSlots(measures, scroll, destination, count) end
+  if measures.name == "bias" then return biasSlots(measures, position, count) end
+  if measures.name == "crescents" then return crescentSlots(measures, position, count) end
   return stripSlots(measures, position, destination, count)
 end
 
