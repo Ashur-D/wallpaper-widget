@@ -125,7 +125,7 @@ local function hasSystemFavorites()
   local folders = platform.getenv("XDG_CONFIG_DIRS")
   if not folders or folders == "" then folders = "/etc/xdg" end
   for folder in folders:gmatch("[^:]+") do
-    for _, name in ipairs(platform.listDir(folder .. "/noctalia") or {}) do
+    for _, name in ipairs(platform.listDir(folder .. "/pollen") or {}) do
       local text = name:match("%.toml$") and platform.readFile(folder .. "/pollen/" .. name)
       if text and text:find("favorite", 1, true) then return true end
     end
@@ -136,7 +136,7 @@ end
 -- Calls onDone with the favorites, or with nil unless every one of them is understood, because
 -- they can only be saved all together.
 local function read(onDone)
-  return platform.runAsync({ "pollen-desktop", "config", "export", "merged", "--credentials", "omit" }, function(result)
+  return platform.runAsync({ "pollen-desktop", "config", "export" }, function(result)
     local isComplete = result and result.exitCode == 0 and not result.stdoutTruncated
     local config = isComplete and toml.decode(result.stdout or "")
     if not config then return onDone(nil) end

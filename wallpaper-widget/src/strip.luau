@@ -143,6 +143,7 @@ local function showView(newView)
     scene.scroll = targetScroll()
   end
   if not animationsEnabled() then scene.fade, scene.turn = target, scene.view.back and 1 or 0 end
+  if scene.view.open and scene.fade == 0 then scene.fade = 1 end
   scene.position = math.clamp(scene.position, scene.view.destination - MAX_SLIDE_CARDS, scene.view.destination + MAX_SLIDE_CARDS)
   local row = targetScroll()
   scene.scroll = math.clamp(scene.scroll, row - MAX_SLIDE_ROWS, row + MAX_SLIDE_ROWS)
