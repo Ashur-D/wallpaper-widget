@@ -1,6 +1,6 @@
 -- The colors that each style makes of a wallpaper, computed by Noctalia itself.
-local looks = require("./looks.luau")
-local thumbnails = require("./thumbnails.luau")
+local looks = require("./src/looks.luau")
+local thumbnails = require("./src/thumbnails.luau")
 
 local palettes = {}
 

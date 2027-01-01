@@ -1,6 +1,6 @@
-local history = require("./history.luau")
-local library = require("./library.luau")
-local switcher = require("./switcher.luau")
+local history = require("./src/history.luau")
+local library = require("./src/library.luau")
+local switcher = require("./src/switcher.luau")
 
 local wallpapers = {}
 

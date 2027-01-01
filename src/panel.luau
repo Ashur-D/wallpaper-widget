@@ -1,15 +1,15 @@
 -- Keyboard side of the carousel. Layers are see-through but receive no key chords, so
 -- this small panel stays hidden behind the middle card, holds the keyboard focus and runs the
 -- carousel, while strip.luau draws it.
-local analysis = require("./analysis.luau")
-local carousel = require("./carousel.luau")
-local filters = require("./filters.luau")
-local layouts = require("./layouts.luau")
-local looks = require("./looks.luau")
-local sorting = require("./sorting.luau")
-local switcher = require("./switcher.luau")
-local thumbnails = require("./thumbnails.luau")
-local visibility = require("./visibility.luau")
+local analysis = require("./src/analysis.luau")
+local carousel = require("./src/carousel.luau")
+local filters = require("./src/filters.luau")
+local layouts = require("./src/layouts.luau")
+local looks = require("./src/looks.luau")
+local sorting = require("./src/sorting.luau")
+local switcher = require("./src/switcher.luau")
+local thumbnails = require("./src/thumbnails.luau")
+local visibility = require("./src/visibility.luau")
 
 local LAYER_ID = "strip"
 local FADE_OUT_SECONDS = "0.16"

@@ -1,6 +1,6 @@
 -- The back of the middle card, with what is known about the wallpaper.
-local scene = require("./scene.luau")
-local tabs = require("./tabs.luau")
+local scene = require("./src/scene.luau")
+local tabs = require("./src/tabs.luau")
 
 local details = {}
 

@@ -1,5 +1,5 @@
 -- Going through the buttons with Tab.
-local scene = require("./scene.luau")
+local scene = require("./src/scene.luau")
 
 local tabs = {
   focused = nil, -- key of the button that Tab went to

@@ -1,10 +1,10 @@
 -- The buttons at the top, and the rows that they open.
-local buttons = require("./buttons.luau")
-local layouts = require("./layouts.luau")
-local looks = require("./looks.luau")
-local scene = require("./scene.luau")
-local sorting = require("./sorting.luau")
-local tabs = require("./tabs.luau")
+local buttons = require("./src/buttons.luau")
+local layouts = require("./src/layouts.luau")
+local looks = require("./src/looks.luau")
+local scene = require("./src/scene.luau")
+local sorting = require("./src/sorting.luau")
+local tabs = require("./src/tabs.luau")
 
 local rows = {}
 

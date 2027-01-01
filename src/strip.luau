@@ -1,13 +1,13 @@
 -- Drawing side of the carousel: a see-through layer that shows what panel.luau publishes
 -- and sends clicks back.
-local buttons = require("./buttons.luau")
-local cards = require("./cards.luau")
-local layouts = require("./layouts.luau")
-local preview = require("./preview.luau")
-local rows = require("./rows.luau")
-local scene = require("./scene.luau")
-local tabs = require("./tabs.luau")
-local texts = require("./texts.luau")
+local buttons = require("./src/buttons.luau")
+local cards = require("./src/cards.luau")
+local layouts = require("./src/layouts.luau")
+local preview = require("./src/preview.luau")
+local rows = require("./src/rows.luau")
+local scene = require("./src/scene.luau")
+local tabs = require("./src/tabs.luau")
+local texts = require("./src/texts.luau")
 
 local TALLEST_ROW = 2 * scene.BAR_HEIGHT + buttons.GAP -- one with two lines
 local SLIDE_TIME_MS = 80

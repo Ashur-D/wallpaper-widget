@@ -1,16 +1,16 @@
 -- What the carousel shows and does. Drawing is left to the entry that uses it.
-local actions = require("./actions.luau")
-local analysis = require("./analysis.luau")
-local filters = require("./filters.luau")
-local history = require("./history.luau")
-local layouts = require("./layouts.luau")
-local library = require("./library.luau")
-local looks = require("./looks.luau")
-local palettes = require("./palettes.luau")
-local sorting = require("./sorting.luau")
-local switcher = require("./switcher.luau")
-local themes = require("./themes.luau")
-local thumbnails = require("./thumbnails.luau")
+local actions = require("./src/actions.luau")
+local analysis = require("./src/analysis.luau")
+local filters = require("./src/filters.luau")
+local history = require("./src/history.luau")
+local layouts = require("./src/layouts.luau")
+local library = require("./src/library.luau")
+local looks = require("./src/looks.luau")
+local palettes = require("./src/palettes.luau")
+local sorting = require("./src/sorting.luau")
+local switcher = require("./src/switcher.luau")
+local themes = require("./src/themes.luau")
+local thumbnails = require("./src/thumbnails.luau")
 
 local carousel = {
   all = {},

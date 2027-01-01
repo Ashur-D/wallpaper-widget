@@ -1,6 +1,6 @@
 -- The theme that belongs to a single wallpaper: light or dark mode, and a palette. Noctalia keeps
 -- them with its wallpaper favorites and switches to them by itself, whatever changes the wallpaper.
-local toml = require("./toml.luau")
+local toml = require("./src/toml.luau")
 
 local looks = {}
 

@@ -1,6 +1,6 @@
 -- The order of the carousel. The choice is remembered.
-local analysis = require("./analysis.luau")
-local history = require("./history.luau")
+local analysis = require("./src/analysis.luau")
+local history = require("./src/history.luau")
 
 local sorting = {}
 

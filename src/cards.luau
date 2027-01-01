@@ -1,8 +1,8 @@
 -- The wallpapers, and the area over them that takes clicks and the wheel.
-local details = require("./details.luau")
-local layouts = require("./layouts.luau")
-local scene = require("./scene.luau")
-local thumbnails = require("./thumbnails.luau")
+local details = require("./src/details.luau")
+local layouts = require("./src/layouts.luau")
+local scene = require("./src/scene.luau")
+local thumbnails = require("./src/thumbnails.luau")
 
 local cards = {}
 

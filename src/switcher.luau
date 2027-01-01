@@ -1,5 +1,5 @@
 -- Applying wallpapers, announcing the change, and undoing it.
-local history = require("./history.luau")
+local history = require("./src/history.luau")
 
 local switcher = {}
 
