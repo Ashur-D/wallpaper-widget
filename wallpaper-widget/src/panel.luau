@@ -220,6 +220,8 @@ function onOpen(_context)
   tabSteps = nil
   opensSettings = false
   carousel.open()
+  local focused = platform.focusedOutputName()
+  platform.layer.configure(LAYER_ID, { output = (focused and focused ~= "") and focused or "all" })
   platform.layer.show(LAYER_ID)
 end
 

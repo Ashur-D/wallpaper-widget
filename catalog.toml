@@ -1,8 +1,8 @@
 [[plugin]]
 id = "ashur-d/wallpaper-widget"
 name = "Wallpaper Widget"
-version = "2.0.2"
-updated_at = 1798841600
+version = "2.0.3"
+updated_at = 1798842200
 added_at = 1798833549
 author = "ashur-d"
 license = "MIT"

@@ -1,6 +1,6 @@
 id = "ashur-d/wallpaper-widget"
 name = "Wallpaper Widget"
-version = "2.0.2"
+version = "2.0.3"
 plugin_api = 1
 author = "ashur-d"
 license = "MIT"
@@ -170,7 +170,7 @@ layer = "overlay"
 anchors = ["top", "bottom", "left", "right"]
 exclusive_zone = -1
 keyboard = "none"
-output = "focused"
+output = "all"
 
 [[widget]]
 id = "widget"
