@@ -1,4 +1,4 @@
--- The theme that belongs to a single wallpaper: light or dark mode, and a palette. Noctalia keeps
+-- The theme that belongs to a single wallpaper: light or dark mode, and a palette. Pollen keeps
 -- them with its wallpaper favorites and switches to them by itself, whatever changes the wallpaper.
 local toml = require("./toml.luau")
 
@@ -21,7 +21,7 @@ local PALETTE_KEYS = {
   custom = "custom_palette",
 }
 
-local favorites = {} -- as in Noctalia's configuration, with the changes that are being saved
+local favorites = {} -- as in Pollen's configuration, with the changes that are being saved
 local changes = {} -- what is still to be saved: { path, mode or palette, value }
 local isSaving = false
 local saveCount = 0
@@ -68,7 +68,7 @@ local function checkAdded(list)
   end
 end
 
--- Like Noctalia reads the path of a favorite.
+-- Like Pollen reads the path of a favorite.
 local function expand(path)
   if path:sub(1, 6) == "color:" then return path end
   path = path:gsub("%${([^}]*)}", function(name) return platform.getenv(name) or "" end)
@@ -193,7 +193,7 @@ local function save(onDone)
   end
   isSaving = true
   saveCount = saveCount + 1
-  -- Afresh, because Noctalia's own wallpaper panel changes them as well.
+  -- Afresh, because Pollen's own wallpaper panel changes them as well.
   local isReading = read(function(list)
     if not list then return finish(false) end
     checkAdded(list)
@@ -232,7 +232,7 @@ function looks.of(path)
   return { mode = favorite.theme_mode, palette = name and source .. " " .. name or nil }
 end
 
--- key is "mode" or "palette"; a value of nil goes back to the general theme. Noctalia switches at
+-- key is "mode" or "palette"; a value of nil goes back to the general theme. Pollen switches at
 -- once when the wallpaper is in use.
 function looks.set(path, key, value, onDone)
   local item = { path = path, key = key, value = value }

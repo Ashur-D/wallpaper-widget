@@ -1,6 +1,6 @@
 id = "ashur-d/wallpaper-widget"
 name = "Wallpaper Widget"
-version = "2.1.1"
+version = "2.2.0"
 plugin_api = 1
 author = "ashur-d"
 license = "MIT"
@@ -119,7 +119,58 @@ min = 0
 max = 20
 step = 1
 
-# Noctalia offers these four for every panel. Here they would only move the invisible panel for
+[[setting]]
+key = "bias_origin"
+type = "select"
+label_key = "settings.bias_origin.label"
+description_key = "settings.bias_origin.description"
+default = "right"
+options = [
+  { value = "right", label_key = "settings.origin.right" },
+  { value = "left", label_key = "settings.origin.left" },
+  { value = "top", label_key = "settings.origin.top" },
+  { value = "bottom", label_key = "settings.origin.bottom" },
+]
+
+[[setting]]
+key = "bias_exit"
+type = "select"
+label_key = "settings.bias_exit.label"
+description_key = "settings.bias_exit.description"
+default = "retreat"
+options = [
+  { value = "retreat", label_key = "settings.exit.retreat" },
+  { value = "cascade", label_key = "settings.exit.cascade" },
+  { value = "fade", label_key = "settings.exit.fade" },
+]
+
+[[setting]]
+key = "crescents_origin"
+type = "select"
+label_key = "settings.crescents_origin.label"
+description_key = "settings.crescents_origin.description"
+default = "right"
+options = [
+  { value = "right", label_key = "settings.origin.right" },
+  { value = "left", label_key = "settings.origin.left" },
+  { value = "bottom-right", label_key = "settings.origin.bottom_right" },
+  { value = "bottom-left", label_key = "settings.origin.bottom_left" },
+  { value = "top-right", label_key = "settings.origin.top_right" },
+  { value = "top-left", label_key = "settings.origin.top_left" },
+]
+
+[[setting]]
+key = "crescents_exit"
+type = "select"
+label_key = "settings.crescents_exit.label"
+description_key = "settings.crescents_exit.description"
+default = "inward"
+options = [
+  { value = "inward", label_key = "settings.exit.inward" },
+  { value = "fade", label_key = "settings.exit.fade" },
+]
+
+# Pollen offers these four for every panel. Here they would only move the invisible panel for
 # the keyboard and break it, so they are declared with the values it needs and never shown.
 [[setting]]
 key = "hub_placement"

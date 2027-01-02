@@ -16,6 +16,7 @@ local LAYOUT_FADE_TIME_MS = 45
 local TURN_TIME_MS = 70
 local CHROME_EXIT_MS = 200
 local EXIT_MS = { bias = 480, crescents = 540 }
+local FADE_EXIT_MS = 160
 local HIDE_SECONDS = "0.5"
 local MAX_SLIDE_CARDS = 4
 local MAX_SLIDE_ROWS = 2
@@ -93,6 +94,8 @@ local function render()
       topHeight = topHeight + scene.ROW_GAP + (isTall and TALLEST_ROW or scene.BAR_HEIGHT)
     end
     local chromeOpacity = scene.chromeOpacity
+    local controlsAtBottom = scene.measures.name == "bias" and scene.measures.origin == "top"
+    local topY = controlsAtBottom and (-topHeight - 24) or (-scene.screenHeight + 16)
     local screenChildren = {
       carouselNode,
       ui.column({
@@ -100,26 +103,29 @@ local function render()
         width = scene.screenWidth,
         height = topHeight,
         gap = scene.ROW_GAP,
-        translateY = -scene.screenHeight + 16,
+        translateY = topY,
         opacity = chromeOpacity,
       }, topItems),
     }
     if #bottomItems > 0 then
+      local bottomY = controlsAtBottom and (-2 * topHeight - bottomHeight - 36) or (-topHeight - bottomHeight - 24)
       table.insert(screenChildren, ui.column({
         key = "stage-bottom",
         width = scene.screenWidth,
         height = bottomHeight,
         gap = scene.ROW_GAP,
-        translateY = -topHeight - bottomHeight - 24,
+        translateY = bottomY,
         opacity = chromeOpacity,
       }, bottomItems))
     end
+    local isFadeExit = activeExitId ~= nil and scene.measures.exitStyle == "fade"
+    local stageOpacity = isFadeExit and (1 - math.sqrt(scene.exitGone)) or (activeExitId and 1 or scene.fade)
     layer.render(ui.column({
       key = "screen-stage",
       width = scene.screenWidth,
       height = scene.screenHeight,
       align = "start",
-      opacity = activeExitId and 1 or scene.fade,
+      opacity = stageOpacity,
     }, screenChildren))
     if not scene.isHoveredShown then scene.hovered = nil end
     return
@@ -186,7 +192,7 @@ local function useLayout(name)
   platform.state.set("strip-columns", scene.measures.columns)
 end
 
--- Usually the panel hides this layer first. It cannot when Noctalia starts it over, for example
+-- Usually the panel hides this layer first. It cannot when Pollen starts it over, for example
 -- because any plugin was updated, and the layer would go on taking every click, unseen.
 local function hideSoon()
   if isLeaving then return end
@@ -280,10 +286,11 @@ function onFrameTick(deltaMs)
     else
       exitMs = exitMs + delta
     end
-    local duration = EXIT_MS[scene.measures.name] or 480
+    local isFadeExit = scene.measures.exitStyle == "fade"
+    local duration = isFadeExit and FADE_EXIT_MS or (EXIT_MS[scene.measures.name] or 480)
     local p = math.min(1, exitMs / duration)
-    scene.exitGone = leave(p)
-    scene.chromeOpacity = 1 - math.min(1, exitMs / CHROME_EXIT_MS)
+    scene.exitGone = isFadeExit and p or leave(p)
+    scene.chromeOpacity = isFadeExit and 1 or (1 - math.min(1, exitMs / CHROME_EXIT_MS))
     if p >= 1 then
       exitSignaled = true
       finishedExitId = activeExitId

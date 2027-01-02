@@ -63,7 +63,7 @@
     "muted": "Muted",
     "pick_style": "Pick a style",
     "pick_theme": "Pick a theme",
-    "save_failed": "The theme could not be saved. Noctalia's wallpaper favorites are unchanged.",
+    "save_failed": "The theme could not be saved. Pollen's wallpaper favorites are unchanged.",
     "soft": "Soft",
     "vibrant": "Vibrant"
   },
@@ -99,6 +99,14 @@
       "description": "How much the screen behind the carousel is darkened, in percent.",
       "label": "Background Dimming"
     },
+    "bias_exit": {
+      "description": "How the Bias layout closes when you apply a wallpaper.",
+      "label": "Bias Exit Animation"
+    },
+    "bias_origin": {
+      "description": "Which screen edge the Bias bands sit on.",
+      "label": "Bias Edge"
+    },
     "card_gap": {
       "description": "Space between the pictures, in pixels.",
       "label": "Picture Spacing"
@@ -115,6 +123,20 @@
       "description": "How round the corners are. 0 makes them square.",
       "label": "Picture Rounding"
     },
+    "crescents_exit": {
+      "description": "How the Crescents layout closes when you apply a wallpaper.",
+      "label": "Crescents Exit Animation"
+    },
+    "crescents_origin": {
+      "description": "Which screen edge or corner the Crescents discs sit on.",
+      "label": "Crescents Anchor"
+    },
+    "exit": {
+      "cascade": "Cascade",
+      "fade": "Fade",
+      "inward": "Inward",
+      "retreat": "Retreat"
+    },
     "hidden": {
       "label": "Keyboard Panel"
     },
@@ -122,8 +144,18 @@
       "description": "Show a notification with an Undo button when the wallpaper changes.",
       "label": "Notification on Change"
     },
+    "origin": {
+      "bottom": "Bottom",
+      "bottom_left": "Bottom Left",
+      "bottom_right": "Bottom Right",
+      "left": "Left",
+      "right": "Right",
+      "top": "Top",
+      "top_left": "Top Left",
+      "top_right": "Top Right"
+    },
     "osd_on_change": {
-      "description": "Briefly show the wallpaper name in Noctalia's on-screen popup.",
+      "description": "Briefly show the wallpaper name in Pollen's on-screen popup.",
       "label": "Popup on Change"
     },
     "show_buttons": {
@@ -143,11 +175,11 @@
       "label": "Picture Opacity"
     },
     "slant": {
-      "description": "How slanted the pictures of the Strip layout are. 0 also makes the buttons straight, in every layout.",
+      "description": "How slanted the pictures of the Strip and Bias layouts are. 0 also makes the buttons straight, in every layout.",
       "label": "Slant"
     },
     "wallpaper_dir": {
-      "description": "Where your wallpapers are. Leave empty to use the folder set in Noctalia.",
+      "description": "Where your wallpapers are. Leave empty to use the folder set in Pollen.",
       "label": "Wallpaper Folder"
     }
   },

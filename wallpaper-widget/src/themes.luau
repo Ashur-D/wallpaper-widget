@@ -1,8 +1,8 @@
--- The named themes that can be given to a wallpaper: those built into Noctalia, the community
+-- The named themes that can be given to a wallpaper: those built into Pollen, the community
 -- themes it has downloaded, and the user's own.
 local themes = {}
 
--- What Noctalia's own themes look like, which plugins cannot ask for. The order of the colors:
+-- What Pollen's own themes look like, which plugins cannot ask for. The order of the colors:
 local ROLES = { "primary", "secondary", "tertiary", "surface" }
 local BUILTIN = {
   { "Ayu", { "#e6b450", "#aad94c", "#39bae6", "#0b0e14" }, { "#ff8f40", "#86b300", "#55b4d4", "#f8f9fa" } },

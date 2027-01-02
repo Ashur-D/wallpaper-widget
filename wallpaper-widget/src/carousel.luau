@@ -399,7 +399,7 @@ local function applyWallpaper(path)
   hooks.render()
   switcher.apply(path, carousel.targetOutput)
   switcher.announce(path, undoId)
-  -- The back tells whether it is in use, which Noctalia reports a little later.
+  -- The back tells whether it is in use, which Pollen reports a little later.
   if carousel.backOf then platform.runAsync({ "sleep", "0.1" }, renderIfOpen) end
   if platform.getConfig("close_on_apply") == true then
     panel.close()

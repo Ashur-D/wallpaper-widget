@@ -1,4 +1,4 @@
--- The colors that each style makes of a wallpaper, computed by Noctalia itself.
+-- The colors that each style makes of a wallpaper, computed by Pollen itself.
 local looks = require("./looks.luau")
 local thumbnails = require("./thumbnails.luau")
 

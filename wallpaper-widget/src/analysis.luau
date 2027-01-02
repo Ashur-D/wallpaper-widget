@@ -216,7 +216,7 @@ function analysis.request(path, onReady)
   end) or nil
 end
 
--- True when the reading stopped early, because Noctalia had too many commands running to go on.
+-- True when the reading stopped early, because Pollen had too many commands running to go on.
 function analysis.isStuck()
   return not running and analysis.checked < analysis.total
 end

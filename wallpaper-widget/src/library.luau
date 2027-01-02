@@ -16,7 +16,7 @@ local function makeSortKey(s)
   return key
 end
 
--- The formats Noctalia can show.
+-- The formats Pollen can show.
 local EXTENSIONS = { "png", "jpg", "jpeg", "webp", "avif", "jxl", "heic", "heif", "gif", "bmp" }
 local isImageExtension = {}
 for _, extension in ipairs(EXTENSIONS) do
@@ -74,7 +74,7 @@ local function withoutSlash(dir)
   return #dir > 1 and (dir:gsub("/+$", "")) or dir
 end
 
--- The folder chosen in this plugin's settings, or nil when Noctalia's own folder applies.
+-- The folder chosen in this plugin's settings, or nil when Pollen's own folder applies.
 function library.customDirectory()
   local configured = platform.getConfig("wallpaper_dir")
   if type(configured) == "string" and configured ~= "" then

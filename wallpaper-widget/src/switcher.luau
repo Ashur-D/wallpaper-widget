@@ -90,7 +90,7 @@ function switcher.apply(path, output)
   history.record(path)
 end
 
--- Shows the wallpaper name in Noctalia's on-screen popup when that setting is on.
+-- Shows the wallpaper name in Pollen's on-screen popup when that setting is on.
 function switcher.showOsd(path)
   if platform.getConfig("osd_on_change") ~= true or not path or path == "" then return end
   local filename = path:match("([^/]+)$") or path

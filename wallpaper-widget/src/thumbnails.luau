@@ -8,8 +8,8 @@ local cacheDir = (xdgCache and xdgCache ~= "" and xdgCache or (home .. "/.cache"
 -- runAsync stops a command after 5 seconds unless told otherwise; 60 seconds is its maximum.
 local GENERATE_TIMEOUT_MS = 60000
 local BATCH_SIZE = 4
-local MAX_BATCHES = 3 -- at the same time; Noctalia allows 8 commands per script, and others need some
--- How long one callback looks for missing thumbnails. Noctalia stops callbacks after 25 ms.
+local MAX_BATCHES = 3 -- at the same time; Pollen allows 8 commands per script, and others need some
+-- How long one callback looks for missing thumbnails. Pollen stops callbacks after 25 ms.
 local STEP_SECONDS = 0.008
 
 -- Arguments: tool, width, height, then source/destination pairs. Thumbnails cover that size without
@@ -309,7 +309,7 @@ function thumbnails.generateAll(wallpapers, onProgress, onReady)
   goOnSoon()
 end
 
--- False once the list is through, or when Noctalia had too many commands running to go on.
+-- False once the list is through, or when Pollen had too many commands running to go on.
 function thumbnails.isGenerating()
   return isWaiting or batchCount > 0
 end

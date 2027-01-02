@@ -1,4 +1,4 @@
--- Reads the TOML that `noctalia config export` prints. Strings become strings; other single
+-- Reads the TOML that `pollen-desktop config export` prints. Strings become strings; other single
 -- values stay as they are written, as { literal = "true" }.
 local toml = {}
 

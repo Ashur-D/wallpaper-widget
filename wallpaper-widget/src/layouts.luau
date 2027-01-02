@@ -77,15 +77,39 @@ function layouts.measure(name, screenWidth, screenHeight, size, gap, slant)
     measures.height = rows * (height + gap) - gap
     measures.left = (screenWidth - columns * (width + gap) + gap) / 2
   elseif name == "bias" then
+    local origin = platform.getConfig("bias_origin")
+    if origin ~= "left" and origin ~= "top" and origin ~= "bottom" then origin = "right" end
+    local exitStyle = platform.getConfig("bias_exit")
+    if exitStyle ~= "cascade" and exitStyle ~= "fade" then exitStyle = "retreat" end
+    local isVertical = origin == "top" or origin == "bottom"
     measures.height = screenHeight
     measures.reach = 5
-    measures.skew = math.min(0.22, (slant or 0) * 2.5)
+    measures.origin = origin
+    measures.exitStyle = exitStyle
+    measures.isVertical = isVertical
+    measures.isRow = origin == "right"
+    measures.skew = isVertical and 0 or math.min(0.22, (slant or 0) * 2.5)
     measures.overhang = measures.skew * screenHeight / 2
-    measures.edge = screenWidth * 0.6
-    measures.bandWidth = (screenWidth + measures.overhang - measures.edge) * (1 - 0.78) / (1 - 0.78 ^ 5)
+    if isVertical then
+      measures.edge = origin == "bottom" and screenHeight * 0.6 or screenHeight * 0.4
+      local span = origin == "bottom" and (screenHeight - measures.edge) or measures.edge
+      measures.bandWidth = span * (1 - 0.78) / (1 - 0.78 ^ 5)
+    else
+      measures.edge = origin == "right" and screenWidth * 0.6 or screenWidth * 0.4
+      local span = origin == "right" and (screenWidth + measures.overhang - measures.edge) or (measures.edge + measures.overhang)
+      measures.bandWidth = span * (1 - 0.78) / (1 - 0.78 ^ 5)
+    end
   elseif name == "crescents" then
+    local origin = platform.getConfig("crescents_origin")
+    if origin ~= "left" and origin ~= "bottom-right" and origin ~= "bottom-left" and origin ~= "top-right" and origin ~= "top-left" then
+      origin = "right"
+    end
+    local exitStyle = platform.getConfig("crescents_exit")
+    if exitStyle ~= "fade" then exitStyle = "inward" end
     measures.height = screenHeight
     measures.reach = 3
+    measures.origin = origin
+    measures.exitStyle = exitStyle
     measures.disc = screenHeight * 0.47 * math.min(size, 1)
   end
   return measures
@@ -211,31 +235,65 @@ local function biasSlots(measures, position, count, gone)
   if count == 0 then return {} end
   if count == 1 and gone == 0 then return {} end
   local RATIO = 0.78
-  local W = measures.screenWidth
-  local function edge(offset) -- for offset >= 1
-    return measures.edge + measures.bandWidth * (1 - RATIO ^ (offset - 1)) / (1 - RATIO)
+  local W, H = measures.screenWidth, measures.height
+  local origin = measures.origin or "right"
+  local isCascade = measures.exitStyle == "cascade"
+  local function stepSpan(offset) -- for offset >= 1
+    return measures.bandWidth * (1 - RATIO ^ (offset - 1)) / (1 - RATIO)
   end
   local slots, base = {}, math.floor(position)
   local first = base
   local last = count == 1 and base or (base + measures.reach + 1)
   for place = first, last do
     local offset = place - position
-    local raw = offset <= 0 and 0 or offset < 1 and mix(0, measures.edge, offset) or edge(offset)
-    local x = gone > 0 and mix(raw, W + measures.overhang, gone) or raw
     local near = math.clamp(offset, 0, 1)
-    local lean = measures.overhang > 0 and math.min(1, (x - raw) / measures.overhang) or 0
+    local bandGone = gone
+    if gone > 0 and isCascade then
+      local STAGGER = 0.12
+      local rank = last - place
+      bandGone = math.clamp(gone * (1 + (last - first) * STAGGER) - rank * STAGGER, 0, 1)
+    end
+    local x, y, skew = 0, 0, 0
+    if origin == "right" then
+      local raw = offset <= 0 and 0 or offset < 1 and mix(0, measures.edge, offset) or (measures.edge + stepSpan(offset))
+      x = bandGone > 0 and mix(raw, W + measures.overhang, bandGone) or raw
+      local lean = measures.overhang > 0 and math.min(1, (x - raw) / measures.overhang) or 0
+      skew = measures.skew * math.max(near, lean)
+    elseif origin == "left" then
+      local rawRight = offset <= 0 and W or offset < 1 and mix(W, measures.edge, offset) or (measures.edge - stepSpan(offset))
+      local rightEdge = bandGone > 0 and mix(rawRight, -measures.overhang, bandGone) or rawRight
+      x = rightEdge - W
+      local lean = measures.overhang > 0 and math.min(1, (rawRight - rightEdge) / measures.overhang) or 0
+      skew = -measures.skew * math.max(near, lean)
+    elseif origin == "bottom" then
+      local raw = offset <= 0 and 0 or offset < 1 and mix(0, measures.edge, offset) or (measures.edge + stepSpan(offset))
+      y = bandGone > 0 and mix(raw, H, bandGone) or raw
+    elseif origin == "top" then
+      local rawBottom = offset <= 0 and H or offset < 1 and mix(H, measures.edge, offset) or (measures.edge - stepSpan(offset))
+      local bottomEdge = bandGone > 0 and mix(rawBottom, 0, bandGone) or rawBottom
+      y = bottomEdge - H
+    end
     table.insert(slots, {
       place = place,
       x = x,
-      y = 0,
+      y = y,
       width = W,
-      height = measures.height,
+      height = H,
       radius = 0,
-      skew = measures.skew * math.max(near, lean),
+      skew = skew,
       shade = offset <= 0 and 0 or (0.08 * near + 0.06 * math.max(0, offset - 1)),
     })
   end
   return slots
+end
+
+local function crescentCenter(origin, W, H, disc, r)
+  if origin == "left" then return 0.25 * r, H / 2 + 0.5 * (disc - r) end
+  if origin == "bottom-right" then return W - 0.35 * r, H - 0.35 * r end
+  if origin == "bottom-left" then return 0.35 * r, H - 0.35 * r end
+  if origin == "top-right" then return W - 0.35 * r, 0.35 * r end
+  if origin == "top-left" then return 0.35 * r, 0.35 * r end
+  return W - 0.25 * r, H / 2 + 0.5 * (disc - r)
 end
 
 local function crescentSlots(measures, position, count, gone)
@@ -244,6 +302,7 @@ local function crescentSlots(measures, position, count, gone)
   if count == 1 and gone == 0 then return {} end
   local RATIO, DISCS = 0.68, measures.reach
   local W, H, disc = measures.screenWidth, measures.height, measures.disc
+  local origin = measures.origin or "right"
   local cornerScale = tonumber(platform.getSetting("shell.corner_radius_scale")) or 1
   if cornerScale <= 0 then cornerScale = 1 end
   local slots, base = {}, math.floor(position)
@@ -256,7 +315,8 @@ local function crescentSlots(measures, position, count, gone)
     local r = disc * RATIO ^ math.max(0, offset - 1)
     -- The last one grows out of the screen edge instead of fading in.
     r = math.max(0.5, r * math.clamp(DISCS + 1 - offset, 0, 1))
-    local x, y = W - 1.25 * r, H / 2 + 0.5 * (disc - r) - r
+    local cx, cy = crescentCenter(origin, W, H, disc, r)
+    local x, y = cx - r, cy - r
     local width, height, radius = 2 * r, 2 * r, r
     if offset < 1 then
       x, y = mix(0, x, offset), mix(0, y, offset)

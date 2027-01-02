@@ -40,7 +40,7 @@ function visibility.isSaved()
   return true
 end
 
--- Only for after closing: Noctalia starts a panel over when a setting changes, which closes it.
+-- Only for after closing: Pollen starts a panel over when a setting changes, which closes it.
 -- The settings open once they are up to date, because they do not notice changes while open.
 function visibility.save(opensSettings)
   local argv = { "/bin/sh", "-c", SAVE_SCRIPT, "sh", opensSettings and "settings" or "" }

@@ -126,7 +126,8 @@ end
 
 function scene.useLayout(name)
   scene.measures = layouts.measure(name, screenWidth, screenHeight, cardSize, cardGap, slant)
-  scene.cardSkew = name == "bias" and skewProps(-scene.measures.skew) or name == "strip" and stripSkew or straight
+  local biasSkew = scene.measures.origin == "left" and -(scene.measures.skew or 0) or (scene.measures.skew or 0)
+  scene.cardSkew = name == "bias" and skewProps(-biasSkew) or name == "strip" and stripSkew or straight
   scene.faceSkew = name == "strip" and stripSkew or straight
 end
 

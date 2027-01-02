@@ -11,7 +11,7 @@ local MIN_SCALE = 0.001 -- zero is not allowed
 -- The wheel is read from an invisible scroll area that starts far from both of its ends.
 local WHEEL_ROOM = 100000
 local WHEEL_PAUSE_MS = 250
-local MIN_WHEEL_STEP = 56 -- what Noctalia scrolls per notch, at least
+local MIN_WHEEL_STEP = 56 -- what Pollen scrolls per notch, at least
 
 local send, skewed = scene.send, scene.skewed
 
@@ -93,7 +93,7 @@ local function card(slot, translateX, translateY)
 
   local faces = { face }
   if isBroken then
-    -- Noctalia may show it all the same, on top of this.
+    -- Pollen may show it all the same, on top of this.
     table.insert(faces, 1, ui.row({
       key = "broken",
       width = width,
@@ -203,23 +203,41 @@ local function inputArea(slots)
   -- A click between two pictures of the wall does nothing.
   if scene.measures.isGrid then addArea("between", scene.measures.left, scene.screenWidth - 2 * scene.measures.left, function() end) end
   for i, slot in ipairs(slots) do
-    local width, isHidden = slot.width, slot.isHidden == true
+    local x, y, width, height, isHidden = slot.x, slot.y, slot.width, slot.height, slot.isHidden == true
+    local targetSkew = slot.skew ~= nil and scene.skewFor(slot.skew) or scene.cardSkew
     if scene.measures.name == "bias" then
       local after = slots[i + 1]
       isHidden = slot.place == scene.view.destination or after == nil
-      width = after and math.max(1, after.x - slot.x - scene.cardGap) or 1
+      local origin = scene.measures.origin or "right"
+      if not isHidden then
+        if origin == "right" then
+          width = math.max(1, after.x - slot.x - scene.cardGap)
+        elseif origin == "left" then
+          local slotRight = slot.x + scene.screenWidth
+          local afterRight = after.x + scene.screenWidth
+          x = afterRight
+          width = math.max(1, slotRight - x)
+        elseif origin == "bottom" then
+          height = math.max(1, after.y - slot.y)
+        elseif origin == "top" then
+          local slotBottom = slot.y + scene.measures.height
+          local afterBottom = after.y + scene.measures.height
+          y = afterBottom
+          height = math.max(1, slotBottom - y)
+        end
+      end
     end
     if not isHidden then
-      table.insert(items, { x = slot.x, y = slot.y, height = slot.height, node = function(x, y)
-        return skewed(scene.cardSkew, {
+      table.insert(items, { x = x, y = y, height = height, node = function(tx, ty)
+        return skewed(targetSkew, {
           key = "target-" .. slot.place,
           width = width,
-          height = slot.height,
-          translateX = x,
-          translateY = y,
+          height = height,
+          translateX = tx,
+          translateY = ty,
         }, {
           width = width,
-          height = slot.height,
+          height = height,
           onClick = function() send("card", slot.place) end,
         }, {}, slot.rotation, slot.scale)
       end })
@@ -255,7 +273,7 @@ end
 local shownSource, underSource, fullPath
 local drawnPlaces = {} -- of the cards in the last drawing, as place -> true
 
-local function stageBackdrop(base, atRest)
+local function stageBackdrop(base, atRest, isFading)
   local W, H = scene.screenWidth, scene.measures.height
   local nodes, used = {}, {}
   local function pathAt(place) return scene.paths[(place - 1) % #scene.paths + 1] end
@@ -297,7 +315,11 @@ local function stageBackdrop(base, atRest)
       opacity = scene.keepsBackdrop and 1 or scene.layoutFade,
     }))
   else
-    if scene.layoutFade == 1 or scene.keepsBackdrop then add(underSource, true) end
+    if isFading then
+      add(underSource, false)
+    elseif scene.layoutFade == 1 or scene.keepsBackdrop then
+      add(underSource, true)
+    end
     add(shownSource, true)
     add(fullPath, true)
   end
@@ -309,7 +331,8 @@ local function stageBackdrop(base, atRest)
 end
 
 function cards.draw()
-  local gone = scene.exitGone or 0
+  local isFading = scene.measures.exitStyle == "fade" and (scene.exitGone or 0) > 0
+  local gone = isFading and 0 or (scene.exitGone or 0)
   local slots = layouts.slots(scene.measures, scene.position, scene.scroll, scene.view.destination, #scene.paths, gone)
   -- Going back, a disc starts as the whole screen. Its first drawing has exactly that size, for
   -- which the texture is loaded already; any other size would leave it empty for a moment.
@@ -321,16 +344,33 @@ function cards.draw()
   for _, slot in ipairs(slots) do
     drawnPlaces[slot.place] = true
   end
+  local skipBiasHero = isFading and scene.measures.name == "bias" and scene.position == scene.view.destination
   local items = {}
-  for i, slot in ipairs(slots) do
-    items[i] = { x = slot.x, y = slot.y, height = slot.height, node = function(x, y) return card(slot, x, y) end }
+  for _, slot in ipairs(slots) do
+    if not (skipBiasHero and slot.place == scene.view.destination) then
+      table.insert(items, { x = slot.x, y = slot.y, height = slot.height, node = function(x, y) return card(slot, x, y) end })
+    end
   end
   local cardsNode
   if scene.measures.hasBackdrop then
     local base = math.floor(scene.position)
     local H = scene.measures.height
     local atRest = gone == 0 and scene.position == scene.view.destination and scene.layoutFade == 1
-    local bgLayers = stageBackdrop(base, atRest)
+    local bgLayers = stageBackdrop(base, atRest, isFading)
+    local origin = scene.measures.origin or "right"
+    local shiftX, shiftY = 0, 0
+    if scene.layoutFade < 1 then
+      local slide = 1 - scene.layoutFade
+      if origin == "left" or origin == "bottom-left" or origin == "top-left" then
+        shiftX = -slide * scene.screenWidth * 0.5
+      elseif origin == "top" then
+        shiftY = -slide * H * 0.5
+      elseif origin == "bottom" then
+        shiftY = slide * H * 0.5
+      else
+        shiftX = slide * scene.screenWidth * 0.5
+      end
+    end
     cardsNode = ui.column({ key = "cards", width = scene.screenWidth, height = H, align = "start" }, {
       ui.column({ key = "backdrop", width = scene.screenWidth, height = H, align = "start", opacity = gone > 0 and 0 or 1 }, bgLayers),
       ui.column({
@@ -338,8 +378,8 @@ function cards.draw()
         width = scene.screenWidth,
         height = H,
         align = "start",
-        translateX = (1 - scene.layoutFade) * scene.screenWidth * 0.5,
-        translateY = -H,
+        translateX = shiftX,
+        translateY = -H + shiftY,
       }, layered(items, false)),
     })
   else

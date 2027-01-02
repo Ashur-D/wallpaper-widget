@@ -24,7 +24,7 @@ end
 
 local shownPaths = nil -- output name -> wallpaper
 
--- Notices wallpapers that were changed anywhere, also by Noctalia itself.
+-- Notices wallpapers that were changed anywhere, also by Pollen itself.
 local function followChanges()
   local paths, changed = {}, nil
   for _, output in ipairs(platform.outputs()) do
@@ -74,7 +74,7 @@ local function applyIndex(index)
   return path
 end
 
--- Noctalia's own commands only know its configured folder, so a folder chosen in this
+-- Pollen's own commands only know its configured folder, so a folder chosen in this
 -- plugin's settings is stepped through here.
 local function stepCustom(delta)
   withWallpapers(function()
