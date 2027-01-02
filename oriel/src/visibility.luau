@@ -1,7 +1,7 @@
 -- Whether the buttons and the list of shortcuts are shown. Both are settings that also have a key.
 local visibility = {}
 
-local PLUGIN_ID = "ashur-d/wallpaper-widget"
+local PLUGIN_ID = "ashur-d/oriel"
 local SAVE_SCRIPT = [[
 then=$1; shift
 while [ $# -ge 2 ]; do pollen-msg config-set "$1" "$2"; shift 2; done

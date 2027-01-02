@@ -2,7 +2,7 @@
 
 A full-screen wallpaper picker with six layouts, live video & Wallpaper Engine support, and an interactive bar widget for **Pollen**.
 
-![Oriel](wallpaper-widget/thumbnail.webp)
+![Oriel](oriel/thumbnail.webp)
 
 ## Install (auto-updates)
 
@@ -20,13 +20,13 @@ Pollen checks for updates automatically, or click **Refresh → Update** anytime
 Bind the picker to a key in your Umbriel config (`umbriel.toml`):
 
 ```toml
-'Mod+Shift+W' = 'spawn pollen-msg panel-toggle ashur-d/wallpaper-widget:hub'
+'Mod+Shift+W' = 'spawn pollen-msg panel-toggle ashur-d/oriel:hub'
 ```
 
 Or run it directly from a terminal:
 
 ```sh
-pollen-msg panel-toggle ashur-d/wallpaper-widget:hub
+pollen-msg panel-toggle ashur-d/oriel:hub
 ```
 
 ## Layouts
@@ -72,7 +72,7 @@ Press **`v`** (or **`Shift+V`** to go backwards) to switch between 6 layouts:
 Oriel plays live wallpapers automatically in the background (with a crisp static poster behind them so Pollen's themes, undo, and lock screen keep working):
 
 - **Video wallpapers** (`.mp4`, `.webm`, `.mkv`, `.mov` in your wallpaper folder, plus Steam Wallpaper Engine video items) play via **`mpvpaper`** (muted, paused automatically behind fullscreen windows).
-- **Wallpaper Engine scenes** play via **`linux-wallpaperengine`** with configurable FPS cap, audio/volume, scaling, mouse input, and parallax. Crisp 1080p thumbnails and posters are captured headlessly in the background and cached in `~/.cache/pollen/wallpaper-widget/scenes/`.
+- **Wallpaper Engine scenes** play via **`linux-wallpaperengine`** with configurable FPS cap, audio/volume, scaling, mouse input, and parallax. Crisp 1080p thumbnails and posters are captured headlessly in the background and cached in `~/.cache/pollen/oriel/scenes/`.
 
 ## Settings
 
@@ -107,7 +107,7 @@ Configure in **Settings → Plugins → Oriel** (fine-tuning options are tucked 
 
 ## Optional Dependencies
 
-- **ImageMagick (`magick` / `convert`)** or **FFmpeg (`ffmpeg` + `ffprobe`):** generates screen-sized thumbnails (cached in `~/.cache/pollen/wallpaper-widget/thumbnails/`) and powers color/size filters, sorting, and video thumbnails.
+- **ImageMagick (`magick` / `convert`)** or **FFmpeg (`ffmpeg` + `ffprobe`):** generates screen-sized thumbnails (cached in `~/.cache/pollen/oriel/thumbnails/`) and powers color/size filters, sorting, and video thumbnails.
 - **`mpvpaper`:** plays `.mp4`/`.webm`/`.mkv`/`.mov` and Wallpaper Engine video wallpapers.
 - **`linux-wallpaperengine`:** plays interactive Wallpaper Engine scenes and captures 1080p scene thumbnails.
 - **`gio`:** enables moving wallpapers to the trash.
@@ -116,7 +116,7 @@ Configure in **Settings → Plugins → Oriel** (fine-tuning options are tucked 
 
 | Field | Value |
 | --- | --- |
-| ID | `ashur-d/wallpaper-widget` |
+| ID | `ashur-d/oriel` |
 | Entries | Panel: `hub` · Layer: `strip` · Bar widget: `widget` · Control: `toggle` · Service: `live` |
 | Formats | PNG, JPEG, WebP, AVIF, JPEG XL, HEIC, GIF, BMP · Video: MP4, WebM, MKV, MOV · Steam Wallpaper Engine |
 | Network | None (fully offline) |

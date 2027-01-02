@@ -3,7 +3,7 @@ local thumbnails = {}
 
 local home = platform.getenv("HOME") or "~"
 local xdgCache = platform.getenv("XDG_CACHE_HOME")
-local cacheBase = (xdgCache and xdgCache ~= "" and xdgCache or (home .. "/.cache")) .. "/pollen/wallpaper-widget"
+local cacheBase = (xdgCache and xdgCache ~= "" and xdgCache or (home .. "/.cache")) .. "/pollen/oriel"
 local cacheDir = cacheBase .. "/thumbnails"
 local sceneCacheDir = cacheBase .. "/scenes"
 
