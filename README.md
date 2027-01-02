@@ -7,9 +7,9 @@ A full-screen wallpaper picker with six layouts, live video & Wallpaper Engine s
 ## Install (auto-updates)
 
 1. Open **Settings → Plugins → Sources & Updates → Add source**.
-2. Pick **Git repository**, give it a name (e.g. `wallpaper-widget`, no spaces), and paste:
+2. Pick **Git repository**, give it a name (e.g. `oriel`, no spaces), and paste:
    ```
-   https://github.com/Ashur-D/wallpaper-widget
+   https://github.com/Ashur-D/oriel
    ```
 3. Search for **Oriel** in **Settings → Plugins** and click **Install and enable**.
 
