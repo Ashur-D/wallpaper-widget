@@ -8,6 +8,7 @@ local rows = require("./src/rows.luau")
 local scene = require("./src/scene.luau")
 local tabs = require("./src/tabs.luau")
 local texts = require("./src/texts.luau")
+local thumbnails = require("./src/thumbnails.luau")
 
 local TALLEST_ROW = 2 * scene.BAR_HEIGHT + buttons.GAP -- one with two lines
 local SLIDE_TIME_MS = 80
@@ -204,6 +205,7 @@ end
 
 local function showView(newView)
   if not newView then return end
+  thumbnails.clearSceneMisses()
   scene.view = newView
   if scene.view.listRevision ~= scene.listRevision then
     local list = platform.state.get("strip-list")

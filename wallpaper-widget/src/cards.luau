@@ -1,6 +1,7 @@
 -- The wallpapers, and the area over them that takes clicks and the wheel.
 local details = require("./details.luau")
 local layouts = require("./layouts.luau")
+local live = require("./live.luau")
 local scene = require("./scene.luau")
 local thumbnails = require("./thumbnails.luau")
 
@@ -44,7 +45,7 @@ local function pictureOf(path, isMiddle)
   -- Cards that only pass by do not start thumbnail jobs.
   if isMiddle then return thumbnails.resolve(path, function() scene.render() end) end
   local canWait = thumbnails.tool() and not scene.view.failures[path]
-  return thumbnails.find(path) or not canWait and path or nil
+  return thumbnails.find(path) or (not canWait and not live.isVideo(path) and path) or nil
 end
 
 local function card(slot, translateX, translateY)
@@ -116,6 +117,26 @@ local function card(slot, translateX, translateY)
       translateY = -height,
       radius = radius,
       fill = ("#000000%02x"):format(math.round(shade * 255)),
+    }))
+  end
+  if live.isLive(path) and not scene.measures.hasBackdrop and width >= 90 and height >= 90 then
+    local badgeSize = 28
+    local pad = 10
+    local badgeOffset = (shadeAbove and shade > 0 and -2 * height or -height) + height - badgeSize - pad
+    table.insert(faces, ui.row({
+      key = "live-badge",
+      width = badgeSize,
+      height = badgeSize,
+      align = "center",
+      justify = "center",
+      translateX = pad,
+      translateY = badgeOffset,
+      radius = badgeSize / 2,
+      fill = "#00000099",
+      opacity = 1 - shade,
+      scaleX = faceScale,
+    }, {
+      ui.glyph({ key = "play", name = "player-play", size = 14, color = "#ffffff" }),
     }))
   end
 
@@ -300,7 +321,7 @@ local function stageBackdrop(base, atRest, isFading)
   elseif isFailed then
     underSource, shownSource = nil, nil
   end
-  if atRest and not isFailed and not thumbnails.coverScreen() then
+  if atRest and not isFailed and not live.isLive(path) and not thumbnails.coverScreen() then
     fullPath = path
   elseif fullPath ~= path then
     fullPath = nil

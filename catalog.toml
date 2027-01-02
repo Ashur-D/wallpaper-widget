@@ -1,12 +1,12 @@
 [[plugin]]
 id = "ashur-d/wallpaper-widget"
-name = "Wallpaper Widget"
-version = "2.2.0"
-updated_at = 1798863240
+name = "Oriel"
+version = "2.3.0"
+updated_at = 1798870336
 added_at = 1798833549
 author = "ashur-d"
 license = "MIT"
 icon = "image"
-description = "Slanted wallpaper carousel across your screen, and a bar widget."
+description = "Wallpaper picker for Pollen with six layouts, live wallpapers, and a bar widget."
 plugin_api = 1
 tags = ["bar", "panel", "shortcut", "wallpaper"]

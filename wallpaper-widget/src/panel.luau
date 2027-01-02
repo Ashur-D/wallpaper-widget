@@ -28,6 +28,10 @@ local opensSettings = false -- once closed
 local tabSteps = nil
 
 local function publish()
+  if carousel.isOpen and #carousel.wallpapers > 0 then
+    local wp = carousel.wallpapers[(carousel.destination - 1) % #carousel.wallpapers + 1]
+    if wp then thumbnails.prioritizeScene(wp.path) end
+  end
   if carousel.wallpapers ~= sentWallpapers then
     sentWallpapers = carousel.wallpapers
     listRevision = listRevision + 1

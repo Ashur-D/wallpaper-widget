@@ -1,15 +1,15 @@
 id = "ashur-d/wallpaper-widget"
-name = "Wallpaper Widget"
-version = "2.2.0"
+name = "Oriel"
+version = "2.3.0"
 plugin_api = 1
 author = "ashur-d"
 license = "MIT"
 icon = "image"
-description = "Slanted wallpaper carousel across your screen, and a bar widget."
+description = "Wallpaper picker for Pollen with six layouts, live wallpapers, and a bar widget."
 tags = ["bar", "panel", "shortcut", "wallpaper"]
 dependencies = ["magick", "ffmpeg", "gio", "find"]
 
-# Behavior
+# General
 [[setting]]
 key = "wallpaper_dir"
 type = "folder"
@@ -36,14 +36,90 @@ type = "bool"
 label_key = "settings.osd_on_change.label"
 description_key = "settings.osd_on_change.description"
 default = false
+advanced = true
 
-# Appearance
+# Wallpaper Engine
+[[setting]]
+key = "show_wallpaper_engine"
+type = "bool"
+label_key = "settings.show_wallpaper_engine.label"
+description_key = "settings.show_wallpaper_engine.description"
+default = true
+
+[[setting]]
+key = "we_fps"
+type = "select"
+label_key = "settings.we_fps.label"
+description_key = "settings.we_fps.description"
+default = "60"
+visible_when = { key = "show_wallpaper_engine", values = ["true"] }
+options = [
+  { value = "0", label_key = "settings.we_fps.auto" },
+  { value = "30", label_key = "settings.we_fps.fps30" },
+  { value = "60", label_key = "settings.we_fps.fps60" },
+  { value = "120", label_key = "settings.we_fps.fps120" },
+]
+
+[[setting]]
+key = "we_mute"
+type = "bool"
+label_key = "settings.we_mute.label"
+description_key = "settings.we_mute.description"
+default = true
+visible_when = { key = "show_wallpaper_engine", values = ["true"] }
+
+[[setting]]
+key = "we_volume"
+type = "int"
+label_key = "settings.we_volume.label"
+description_key = "settings.we_volume.description"
+default = 50
+min = 0
+max = 100
+step = 5
+visible_when = { key = "we_mute", values = ["false"] }
+
+[[setting]]
+key = "we_scaling"
+type = "select"
+label_key = "settings.we_scaling.label"
+description_key = "settings.we_scaling.description"
+default = "default"
+visible_when = { key = "show_wallpaper_engine", values = ["true"] }
+advanced = true
+options = [
+  { value = "default", label_key = "settings.we_scaling.default" },
+  { value = "fill", label_key = "settings.we_scaling.fill" },
+  { value = "fit", label_key = "settings.we_scaling.fit" },
+  { value = "stretch", label_key = "settings.we_scaling.stretch" },
+]
+
+[[setting]]
+key = "we_disable_mouse"
+type = "bool"
+label_key = "settings.we_disable_mouse.label"
+description_key = "settings.we_disable_mouse.description"
+default = false
+visible_when = { key = "show_wallpaper_engine", values = ["true"] }
+advanced = true
+
+[[setting]]
+key = "we_disable_parallax"
+type = "bool"
+label_key = "settings.we_disable_parallax.label"
+description_key = "settings.we_disable_parallax.description"
+default = false
+visible_when = { key = "show_wallpaper_engine", values = ["true"] }
+advanced = true
+
+# Interface
 [[setting]]
 key = "show_names"
 type = "bool"
 label_key = "settings.show_names.label"
 description_key = "settings.show_names.description"
 default = true
+advanced = true
 
 [[setting]]
 key = "show_buttons"
@@ -51,6 +127,7 @@ type = "bool"
 label_key = "settings.show_buttons.label"
 description_key = "settings.show_buttons.description"
 default = true
+advanced = true
 
 [[setting]]
 key = "show_shortcuts"
@@ -58,6 +135,18 @@ type = "bool"
 label_key = "settings.show_shortcuts.label"
 description_key = "settings.show_shortcuts.description"
 default = true
+advanced = true
+
+# Appearance
+[[setting]]
+key = "card_size"
+type = "int"
+label_key = "settings.card_size.label"
+description_key = "settings.card_size.description"
+default = 100
+min = 60
+max = 125
+step = 5
 
 [[setting]]
 key = "background_dim"
@@ -78,16 +167,7 @@ default = 100
 min = 20
 max = 100
 step = 5
-
-[[setting]]
-key = "card_size"
-type = "int"
-label_key = "settings.card_size.label"
-description_key = "settings.card_size.description"
-default = 100
-min = 60
-max = 125
-step = 5
+advanced = true
 
 [[setting]]
 key = "card_gap"
@@ -98,6 +178,7 @@ default = 3
 min = 0
 max = 40
 step = 1
+advanced = true
 
 [[setting]]
 key = "corner_radius"
@@ -108,6 +189,7 @@ default = 12
 min = 0
 max = 40
 step = 1
+advanced = true
 
 [[setting]]
 key = "slant"
@@ -118,7 +200,9 @@ default = 7
 min = 0
 max = 20
 step = 1
+advanced = true
 
+# Layouts
 [[setting]]
 key = "bias_origin"
 type = "select"
@@ -138,6 +222,7 @@ type = "select"
 label_key = "settings.bias_exit.label"
 description_key = "settings.bias_exit.description"
 default = "retreat"
+advanced = true
 options = [
   { value = "retreat", label_key = "settings.exit.retreat" },
   { value = "cascade", label_key = "settings.exit.cascade" },
@@ -165,6 +250,7 @@ type = "select"
 label_key = "settings.crescents_exit.label"
 description_key = "settings.crescents_exit.description"
 default = "inward"
+advanced = true
 options = [
   { value = "inward", label_key = "settings.exit.inward" },
   { value = "fade", label_key = "settings.exit.fade" },
@@ -230,3 +316,7 @@ entry = "src/widget.luau"
 [[control]]
 id = "toggle"
 entry = "src/shortcut.luau"
+
+[[service]]
+id = "live"
+entry = "src/live_service.luau"

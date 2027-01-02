@@ -1,6 +1,7 @@
 -- What can be found out about a wallpaper file and done with it.
 local analysis = require("./analysis.luau")
 local filters = require("./filters.luau")
+local live = require("./live.luau")
 
 local actions = {}
 
@@ -45,7 +46,7 @@ end
 
 function actions.isInUse(path)
   for _, output in ipairs(platform.outputs()) do
-    if output.name and platform.wallpaperPath(output.name) == path then return true end
+    if output.name and live.fromPollen(platform.wallpaperPath(output.name)) == path then return true end
   end
   return false
 end
@@ -59,7 +60,8 @@ function actions.copyFile(path)
   return platform.copyToClipboard(fileUri(path) .. "\r\n", "text/uri-list")
 end
 
-function actions.canTrash()
+function actions.canTrash(path)
+  if path and live.isSteamPath(path) then return false end
   return platform.commandExists("gio")
 end
 

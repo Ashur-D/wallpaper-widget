@@ -1,4 +1,5 @@
 -- The selected wallpaper on the whole screen, with its thumbnail until it is loaded.
+local live = require("./live.luau")
 local scene = require("./scene.luau")
 local texts = require("./texts.luau")
 local thumbnails = require("./thumbnails.luau")
@@ -10,9 +11,10 @@ local tr, send = scene.tr, scene.send
 function preview.draw()
   local path = scene.paths[(scene.view.destination - 1) % #scene.paths + 1]
   local layers = {}
-  local sources = { path }
+  local sources = {}
   local thumb = thumbnails.find(path)
-  if thumb then table.insert(sources, 1, thumb) end
+  if thumb then table.insert(sources, thumb) end
+  if not live.isLive(path) then table.insert(sources, path) end
   for _, source in ipairs(sources) do
     table.insert(layers, ui.image({
       key = "image-" .. #layers .. source,

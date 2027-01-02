@@ -37,7 +37,15 @@ turned() {
 while [ $# -ge 2 ]; do
   src=$1; small=$2; shift 2
   [ -f "$small" ] || small=$src
+  use_ff=0
   if [ "$tool" = ffmpeg ]; then
+    use_ff=1
+  else
+    case "$src" in
+      *.mp4|*.MP4|*.webm|*.WEBM|*.mkv|*.MKV|*.mov|*.MOV) use_ff=1 ;;
+    esac
+  fi
+  if [ "$use_ff" -eq 1 ]; then
     size=$(ffprobe -v error -select_streams v:0 -read_intervals '%+#1' -show_entries frame=width,height:frame_side_data=rotation -of default=nw=1:nk=1 "file:$src" | tr '\n' ' ')
     echo "= $(turned $size)"
     nice -n 19 ffmpeg -nostdin -v error -i "file:$small" -frames:v 1 -vf scale=20:20:flags=area -f rawvideo -pix_fmt rgb24 -

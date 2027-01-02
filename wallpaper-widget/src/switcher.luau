@@ -1,11 +1,13 @@
 -- Applying wallpapers, announcing the change, and undoing it.
 local history = require("./history.luau")
+local live = require("./live.luau")
 
 local switcher = {}
 
 local MAX_UNDO_ENTRIES = 10
 local undoEntries = {}
 local lastUndoId = 0
+local applyToken = 0
 local stateKey = nil
 
 local function keep()
@@ -82,12 +84,17 @@ end
 
 -- output is a connector name, or nil for every output.
 function switcher.apply(path, output)
-  if output then
-    platform.setWallpaper(output, path)
-  else
-    platform.setWallpaper(path)
-  end
+  applyToken = applyToken + 1
+  local token = applyToken
   history.record(path)
+  live.ensurePoster(path, function(targetPath)
+    if token ~= applyToken or not targetPath then return end
+    if output then
+      platform.setWallpaper(output, targetPath)
+    else
+      platform.setWallpaper(targetPath)
+    end
+  end)
 end
 
 -- Shows the wallpaper name in Pollen's on-screen popup when that setting is on.

@@ -5,6 +5,7 @@ local filters = require("./filters.luau")
 local history = require("./history.luau")
 local layouts = require("./layouts.luau")
 local library = require("./library.luau")
+local live = require("./live.luau")
 local looks = require("./looks.luau")
 local palettes = require("./palettes.luau")
 local sorting = require("./sorting.luau")
@@ -116,7 +117,8 @@ function carousel.outputNames()
 end
 
 local function refreshCurrentWallpaper()
-  local path = carousel.targetOutput and platform.wallpaperPath(carousel.targetOutput) or library.currentWallpaper()
+  local raw = carousel.targetOutput and platform.wallpaperPath(carousel.targetOutput) or nil
+  local path = raw and live.fromPollen(raw) or library.currentWallpaper()
   carousel.current = path or ""
 end
 
@@ -445,7 +447,7 @@ function carousel.back()
   back.copied = carousel.copied
   back.isTrashArmed = carousel.isTrashArmed
   back.isInUse = actions.isInUse(selected.path)
-  back.canTrash = actions.canTrash()
+  back.canTrash = actions.canTrash(selected.path)
   return back
 end
 
@@ -547,7 +549,7 @@ end
 -- The first request shows the back of the card and asks, the second one does it.
 function carousel.requestTrash()
   local selected = carousel.selectedWallpaper()
-  if not selected or not actions.canTrash() then return end
+  if not selected or not actions.canTrash(selected.path) then return end
   local path = selected.path
   if carousel.backOf ~= path then
     turnToFront()
@@ -675,7 +677,7 @@ end
 local function recordChange()
   history.refresh()
   for _, name in ipairs(carousel.outputNames()) do
-    if history.isNewest(platform.wallpaperPath(name) or "") then return end
+    if history.isNewest(live.fromPollen(platform.wallpaperPath(name) or "")) then return end
   end
   history.record(carousel.current)
 end

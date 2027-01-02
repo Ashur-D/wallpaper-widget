@@ -1,5 +1,6 @@
 -- The theme that belongs to a single wallpaper: light or dark mode, and a palette. Pollen keeps
 -- them with its wallpaper favorites and switches to them by itself, whatever changes the wallpaper.
+local live = require("./live.luau")
 local toml = require("./toml.luau")
 
 local looks = {}
@@ -225,7 +226,7 @@ end
 -- Returns { mode, palette }; what is missing follows the general theme. The palette is a source
 -- and a name, like "wallpaper soft" or "builtin Nord".
 function looks.of(path)
-  local favorite = find(favorites, path)
+  local favorite = find(favorites, live.toPollen(path))
   if not favorite then return {} end
   local source = favorite.palette_source
   local name = favorite[PALETTE_KEYS[source] or ""]
@@ -235,10 +236,16 @@ end
 -- key is "mode" or "palette"; a value of nil goes back to the general theme. Pollen switches at
 -- once when the wallpaper is in use.
 function looks.set(path, key, value, onDone)
-  local item = { path = path, key = key, value = value }
-  table.insert(changes, item)
-  change(favorites, item)
-  save(onDone)
+  live.ensurePoster(path, function(targetPath)
+    if not targetPath then
+      if onDone then onDone(false) end
+      return
+    end
+    local item = { path = targetPath, key = key, value = value }
+    table.insert(changes, item)
+    change(favorites, item)
+    save(onDone)
+  end)
 end
 
 -- Whether wallpapers without a mode of their own are shown in dark mode.

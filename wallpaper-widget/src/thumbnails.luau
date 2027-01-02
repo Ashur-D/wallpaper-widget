@@ -3,7 +3,37 @@ local thumbnails = {}
 
 local home = platform.getenv("HOME") or "~"
 local xdgCache = platform.getenv("XDG_CACHE_HOME")
-local cacheDir = (xdgCache and xdgCache ~= "" and xdgCache or (home .. "/.cache")) .. "/pollen/wallpaper-widget/thumbnails"
+local cacheBase = (xdgCache and xdgCache ~= "" and xdgCache or (home .. "/.cache")) .. "/pollen/wallpaper-widget"
+local cacheDir = cacheBase .. "/thumbnails"
+local sceneCacheDir = cacheBase .. "/scenes"
+
+local SCENE_CAPTURE_SCRIPT = [==[
+target=$1; dst=$2; w=$3; h=$4; tool=$5
+[ -f "$dst" ] && exit 0
+mkdir -p "${dst%/*}" || exit 1
+tmp="$dst.$$.tmp"
+png="$tmp.png"
+trap 'rm -f "$tmp" "$png"; exit 1' TERM INT HUP
+timeout -k 2 30 nice -n 19 linux-wallpaperengine --no-control --silent \
+  --no-audio-processing --no-web-devtools --scaling fill \
+  --capture-size "${w}x${h}" --screenshot-delay 2 --screenshot "$png" "$target" >/dev/null 2>&1
+if [ ! -s "$png" ]; then
+  rm -f "$tmp" "$png"
+  exit 1
+fi
+if [ "$tool" = ffmpeg ]; then
+  nice -n 19 ffmpeg -nostdin -v error -y -i "file:$png" -frames:v 1 -q:v 3 -f mjpeg "$tmp" >/dev/null 2>&1
+else
+  nice -n 19 "$tool" "$png" -quality 90 "jpg:$tmp" >/dev/null 2>&1
+fi
+rm -f "$png"
+if [ -s "$tmp" ]; then
+  mv -f "$tmp" "$dst"
+else
+  rm -f "$tmp"
+  exit 1
+fi
+]==]
 
 -- runAsync stops a command after 5 seconds unless told otherwise; 60 seconds is its maximum.
 local GENERATE_TIMEOUT_MS = 60000
@@ -30,7 +60,17 @@ while [ $# -ge 2 ]; do
   if [ "$tool" = ffmpeg ]; then
     nice -n 19 ffmpeg -nostdin -v error -y -threads 2 -filter_threads 2 -i "file:$src" -threads 2 -frames:v 1 -vf "scale=w='if(gt(iw/ih,16/9),-2,min($w,iw))':h='if(gt(iw/ih,16/9),min($h,ih),-2)',crop=w='min($w,iw)':h='min($h,ih)'" -q:v 3 -f mjpeg "$tmp"
   else
-    nice -n 19 "$tool" '-[0]' -auto-orient -thumbnail "${w}x${h}^>" -gravity center -crop "${w}x${h}+0+0" +repage -quality 88 "jpg:$tmp" < "$src"
+    case "$src" in
+      *.mp4|*.MP4|*.webm|*.WEBM|*.mkv|*.MKV|*.mov|*.MOV)
+        nice -n 19 ffmpeg -nostdin -v error -y -threads 2 -filter_threads 2 -ss 1 -i "file:$src" -threads 2 -frames:v 1 -vf "scale=w='if(gt(iw/ih,16/9),-2,min($w,iw))':h='if(gt(iw/ih,16/9),min($h,ih),-2)',crop=w='min($w,iw)':h='min($h,ih)'" -q:v 3 -f mjpeg "$tmp"
+        if [ ! -s "$tmp" ]; then
+          nice -n 19 ffmpeg -nostdin -v error -y -threads 2 -filter_threads 2 -i "file:$src" -threads 2 -frames:v 1 -vf "scale=w='if(gt(iw/ih,16/9),-2,min($w,iw))':h='if(gt(iw/ih,16/9),min($h,ih),-2)',crop=w='min($w,iw)':h='min($h,ih)'" -q:v 3 -f mjpeg "$tmp"
+        fi
+        ;;
+      *)
+        nice -n 19 "$tool" '-[0]' -auto-orient -thumbnail "${w}x${h}^>" -gravity center -crop "${w}x${h}+0+0" +repage -quality 88 "jpg:$tmp" < "$src"
+        ;;
+    esac
   fi >/dev/null 2>&1
   if [ $? -eq 0 ] && [ -s "$tmp" ]; then
     mv -f "$tmp" "$dst"
@@ -56,10 +96,16 @@ local pathCache = {}
 local keyCache = {}
 local folderHashes = {}
 local ready = {} -- thumbnails already seen on disk, so sliding does not check again
+local sceneReady = {} -- scene capture path -> true
+local sceneMissAt = {} -- scene capture path -> os.clock() when last checked missing
+local SCENE_MISS_TTL = 1.5
 local pending = {}
 local failed = {}
 local failedPaths = {} -- wallpapers of the failed thumbnails
 local batchCount = 0 -- how many run now, including those of a replaced list
+local sceneCaptureRunning = false
+local priorityScene = nil
+local nextSceneStep = function() end
 local isWaiting = false -- whether the search for missing thumbnails goes on in a moment
 local goOn = function() end
 
@@ -97,6 +143,32 @@ local function targetWidth()
     coversScreen = thumbWidth >= needed
   end
   return thumbWidth
+end
+
+local function isVideoPath(path)
+  local ext = path and path:match("%.(%w+)$")
+  if not ext then return false end
+  ext = ext:lower()
+  return ext == "mp4" or ext == "webm" or ext == "mkv" or ext == "mov"
+end
+
+function thumbnails.isScene(path)
+  return type(path) == "string" and path:find("/workshop/content/431960/", 1, true) ~= nil and not isVideoPath(path)
+end
+
+function thumbnails.sceneTarget(path)
+  if not thumbnails.isScene(path) then return nil end
+  local dir = path:match("^(.*)/[^/]+$")
+  if not dir then return nil end
+  local gifPkg = dir .. "/gifscene.pkg"
+  return platform.fileExists(gifPkg) and gifPkg or dir
+end
+
+function thumbnails.sceneCapturePath(path)
+  if not thumbnails.isScene(path) then return nil end
+  local key = thumbnails.key(path)
+  if not key then return nil end
+  return string.format("%s/%s-%d.jpg", sceneCacheDir, key, targetWidth())
 end
 
 -- Whether thumbnails are sharp on the whole screen, so that the original is not needed there.
@@ -194,12 +266,45 @@ function thumbnails.refresh()
   pathCache = {}
   keyCache = {}
   ready = {}
+  sceneReady = {}
+  sceneMissAt = {}
   toolChecked = false
   thumbWidth = nil
 end
 
--- Returns the thumbnail, or nil while none exists.
+function thumbnails.clearSceneMisses()
+  sceneMissAt = {}
+end
+
+function thumbnails.prioritizeScene(wallpaperPath)
+  if not thumbnails.isScene(wallpaperPath) then return end
+  local cap = thumbnails.sceneCapturePath(wallpaperPath)
+  if not cap or sceneReady[cap] or pending[cap] or failed[cap] then return end
+  if platform.fileExists(cap) then
+    sceneReady[cap] = true
+    return
+  end
+  priorityScene = wallpaperPath
+  if not sceneCaptureRunning then nextSceneStep() end
+end
+
+-- Returns the thumbnail (preferring a crisp headless capture for WE scenes), or nil while none exists.
 function thumbnails.find(wallpaperPath)
+  if thumbnails.isScene(wallpaperPath) then
+    local cap = thumbnails.sceneCapturePath(wallpaperPath)
+    if cap then
+      if sceneReady[cap] then return cap end
+      local missed = sceneMissAt[cap]
+      if not missed or (os.clock() - missed) >= SCENE_MISS_TTL then
+        if platform.fileExists(cap) then
+          sceneReady[cap] = true
+          sceneMissAt[cap] = nil
+          return cap
+        end
+        sceneMissAt[cap] = os.clock()
+      end
+    end
+  end
   local thumb = thumbPath(wallpaperPath)
   if not thumb then return nil end
   if not ready[thumb] then
@@ -224,8 +329,8 @@ function thumbnails.failures()
   return failures
 end
 
--- Returns the thumbnail, or the original image while none exists. onReady runs once a
--- thumbnail requested by this call has been handled.
+-- Returns the thumbnail, or the original image while none exists (nil for videos). onReady runs
+-- once a thumbnail requested by this call has been handled.
 function thumbnails.resolve(wallpaperPath, onReady)
   local existing = thumbnails.find(wallpaperPath)
   if existing then return existing end
@@ -233,7 +338,47 @@ function thumbnails.resolve(wallpaperPath, onReady)
   if thumb and thumbnails.tool() and needsThumb(thumb) then
     generate({ { src = wallpaperPath, dst = thumb } }, onReady)
   end
+  if isVideoPath(wallpaperPath) then return nil end
   return wallpaperPath
+end
+
+function thumbnails.captureScene(wallpaperPath, onDone)
+  local cap = thumbnails.sceneCapturePath(wallpaperPath)
+  local target = thumbnails.sceneTarget(wallpaperPath)
+  local imgTool = thumbnails.tool()
+  if not cap or not target or not imgTool or not platform.commandExists("linux-wallpaperengine") then
+    if onDone then onDone(nil) end
+    return false
+  end
+  if platform.fileExists(cap) then
+    sceneReady[cap] = true
+    if onDone then onDone(cap) end
+    return true
+  end
+  if pending[cap] or failed[cap] then
+    if onDone then onDone(nil) end
+    return false
+  end
+  pending[cap] = true
+  local w = targetWidth()
+  local h = w * 9 // 16
+  local started = platform.runAsync({
+    "/bin/sh", "-c", SCENE_CAPTURE_SCRIPT, "sh", target, cap, tostring(w), tostring(h), imgTool,
+  }, function(result)
+    pending[cap] = nil
+    if result and result.exitCode == 0 and platform.fileExists(cap) then
+      sceneReady[cap] = true
+      if onDone then onDone(cap) end
+    else
+      failed[cap] = true
+      if onDone then onDone(nil) end
+    end
+  end, 45000)
+  if not started then
+    pending[cap] = nil
+    if onDone then onDone(nil) end
+  end
+  return started
 end
 
 -- Goes on in a callback of its own, to stay within the script time budget.
@@ -285,6 +430,41 @@ function thumbnails.generateAll(wallpapers, onProgress, onReady)
     return started
   end
 
+  local sceneCursor = 1
+  local sceneQueueStarted = false
+
+  local function captureNextScene()
+    if sceneCaptureRunning then return end
+    if not platform.commandExists("linux-wallpaperengine") then return end
+
+    local function tryCapture(src)
+      local cap = thumbnails.sceneCapturePath(src)
+      if not cap or pending[cap] or failed[cap] or platform.fileExists(cap) then return false end
+      sceneCaptureRunning = true
+      local started = thumbnails.captureScene(src, function(saved)
+        sceneCaptureRunning = false
+        if saved then onProgress() end
+        nextSceneStep()
+      end)
+      if not started then sceneCaptureRunning = false end
+      return started
+    end
+
+    if priorityScene then
+      local src = priorityScene
+      priorityScene = nil
+      if tryCapture(src) then return end
+    end
+
+    while sceneCursor <= #wallpapers do
+      local src = wallpapers[sceneCursor].path
+      sceneCursor = sceneCursor + 1
+      if thumbnails.isScene(src) and tryCapture(src) then return end
+    end
+  end
+
+  nextSceneStep = captureNextScene
+
   goOn = function()
     if not thumbnails.tool() then return end
     local stopAt = os.clock() + STEP_SECONDS
@@ -302,6 +482,10 @@ function thumbnails.generateAll(wallpapers, onProgress, onReady)
     if done > reported then
       reported = done
       onReady(done)
+    end
+    if cursor > #wallpapers and batchCount == 0 and not sceneQueueStarted then
+      sceneQueueStarted = true
+      captureNextScene()
     end
   end
 

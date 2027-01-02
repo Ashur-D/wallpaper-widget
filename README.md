@@ -1,8 +1,8 @@
-# Wallpaper Widget
+# Oriel
 
-A full-screen wallpaper picker with six layouts and an interactive bar widget for **Pollen**.
+A full-screen wallpaper picker with six layouts, live video & Wallpaper Engine support, and an interactive bar widget for **Pollen**.
 
-![Wallpaper Widget](wallpaper-widget/thumbnail.webp)
+![Oriel](wallpaper-widget/thumbnail.webp)
 
 ## Install (auto-updates)
 
@@ -11,7 +11,7 @@ A full-screen wallpaper picker with six layouts and an interactive bar widget fo
    ```
    https://github.com/Ashur-D/wallpaper-widget
    ```
-3. Search for **Wallpaper Widget** in **Settings → Plugins** and click **Install and enable**.
+3. Search for **Oriel** in **Settings → Plugins** and click **Install and enable**.
 
 Pollen checks for updates automatically, or click **Refresh → Update** anytime.
 
@@ -67,33 +67,49 @@ Press **`v`** (or **`Shift+V`** to go backwards) to switch between 6 layouts:
 - **Bar widget (`widget`):** left-click toggles the picker, right-click picks a random wallpaper, scroll wheel cycles next/previous.
 - **Control Center (`toggle`):** adds a quick toggle button to open/close the picker.
 
+## Live Wallpapers & Wallpaper Engine
+
+Oriel plays live wallpapers automatically in the background (with a crisp static poster behind them so Pollen's themes, undo, and lock screen keep working):
+
+- **Video wallpapers** (`.mp4`, `.webm`, `.mkv`, `.mov` in your wallpaper folder, plus Steam Wallpaper Engine video items) play via **`mpvpaper`** (muted, paused automatically behind fullscreen windows).
+- **Wallpaper Engine scenes** play via **`linux-wallpaperengine`** with configurable FPS cap, audio/volume, scaling, mouse input, and parallax. Crisp 1080p thumbnails and posters are captured headlessly in the background and cached in `~/.cache/pollen/wallpaper-widget/scenes/`.
+
 ## Settings
 
-Configure in **Settings → Plugins → Wallpaper Widget**:
+Configure in **Settings → Plugins → Oriel** (fine-tuning options are tucked under **Show advanced**):
 
 | Setting | Default | Description |
 | --- | --- | --- |
 | `wallpaper_dir` | *(empty)* | Custom wallpaper folder. Leave empty to use Pollen's configured folder. |
 | `close_on_apply` | `false` | Close the picker automatically after applying a wallpaper. |
 | `notify_on_change` | `true` | Show a notification with an Undo button when the wallpaper changes. |
-| `osd_on_change` | `false` | Show the wallpaper name in Pollen's on-screen popup. |
-| `show_names` | `true` | Show the selected wallpaper's filename below the picker. |
-| `show_buttons` | `true` | Show the top button bar (`h` toggles it too). |
-| `show_shortcuts` | `true` | Show the shortcut list (`?` toggles it too). |
-| `background_dim` | `35` | Background dimming behind non-fullscreen layouts (0–90%). |
-| `side_opacity` | `100` | Opacity of surrounding cards (20–100%). |
+| `osd_on_change` | `false` | Show the wallpaper name in Pollen's on-screen popup *(advanced)*. |
+| `show_wallpaper_engine` | `true` | Include videos and scenes from your Steam Wallpaper Engine workshop folder. |
+| `we_fps` | `60` | Frame-rate cap for Wallpaper Engine scenes (`0` Match Display, `30`, `60`, `120`). |
+| `we_mute` | `true` | Mute audio from Wallpaper Engine scenes. |
+| `we_volume` | `50` | Master volume for Wallpaper Engine scenes when unmuted (0–100). |
+| `we_scaling` | `default` | Scene scaling (`default`, `fill`, `fit`, `stretch`) *(advanced)*. |
+| `we_disable_mouse` | `false` | Ignore pointer movement in Wallpaper Engine scenes *(advanced)*. |
+| `we_disable_parallax` | `false` | Turn off camera parallax in Wallpaper Engine scenes *(advanced)*. |
+| `show_names` | `true` | Show the selected wallpaper's filename below the picker *(advanced)*. |
+| `show_buttons` | `true` | Show the top button bar (`h` toggles it too) *(advanced)*. |
+| `show_shortcuts` | `true` | Show the shortcut list (`?` toggles it too) *(advanced)*. |
 | `card_size` | `100` | Card size percentage (60–125%). |
-| `card_gap` | `3` | Spacing between cards in pixels (0–40). |
-| `corner_radius` | `12` | Card corner rounding (0–40). |
-| `slant` | `7` | Slant amount for Strip and Bias (0–20). `0` makes buttons straight too. |
+| `background_dim` | `35` | Background dimming behind non-fullscreen layouts (0–90%). |
+| `side_opacity` | `100` | Opacity of surrounding cards (20–100%) *(advanced)*. |
+| `card_gap` | `3` | Spacing between cards in pixels (0–40) *(advanced)*. |
+| `corner_radius` | `12` | Card corner rounding (0–40) *(advanced)*. |
+| `slant` | `7` | Slant amount for Strip and Bias (0–20). `0` makes buttons straight too *(advanced)*. |
 | `bias_origin` | `right` | Screen edge for Bias bands (`right`, `left`, `top`, `bottom`). |
-| `bias_exit` | `retreat` | Exit animation on apply in Bias (`retreat`, `cascade`, `fade`). |
+| `bias_exit` | `retreat` | Exit animation on apply in Bias (`retreat`, `cascade`, `fade`) *(advanced)*. |
 | `crescents_origin` | `right` | Edge or corner for Crescents discs (`right`, `left`, `bottom-right`, `bottom-left`, `top-right`, `top-left`). |
-| `crescents_exit` | `inward` | Exit animation on apply in Crescents (`inward`, `fade`). |
+| `crescents_exit` | `inward` | Exit animation on apply in Crescents (`inward`, `fade`) *(advanced)*. |
 
 ## Optional Dependencies
 
-- **ImageMagick (`magick` / `convert`)** or **FFmpeg (`ffmpeg` + `ffprobe`):** generates screen-sized thumbnails (cached in `~/.cache/pollen/wallpaper-widget/thumbnails/`) and powers color/size filters and sorting.
+- **ImageMagick (`magick` / `convert`)** or **FFmpeg (`ffmpeg` + `ffprobe`):** generates screen-sized thumbnails (cached in `~/.cache/pollen/wallpaper-widget/thumbnails/`) and powers color/size filters, sorting, and video thumbnails.
+- **`mpvpaper`:** plays `.mp4`/`.webm`/`.mkv`/`.mov` and Wallpaper Engine video wallpapers.
+- **`linux-wallpaperengine`:** plays interactive Wallpaper Engine scenes and captures 1080p scene thumbnails.
 - **`gio`:** enables moving wallpapers to the trash.
 
 ## Plugin Info
@@ -101,7 +117,7 @@ Configure in **Settings → Plugins → Wallpaper Widget**:
 | Field | Value |
 | --- | --- |
 | ID | `ashur-d/wallpaper-widget` |
-| Entries | Panel: `hub` · Layer: `strip` · Bar widget: `widget` · Control: `toggle` |
-| Formats | PNG, JPEG, WebP, AVIF, JPEG XL, HEIC, GIF (first frame), BMP |
+| Entries | Panel: `hub` · Layer: `strip` · Bar widget: `widget` · Control: `toggle` · Service: `live` |
+| Formats | PNG, JPEG, WebP, AVIF, JPEG XL, HEIC, GIF, BMP · Video: MP4, WebM, MKV, MOV · Steam Wallpaper Engine |
 | Network | None (fully offline) |
 | License | MIT |

@@ -48,6 +48,10 @@
     "strip": "Strip",
     "wall": "Wall"
   },
+  "live": {
+    "missing_player": "Install mpvpaper to play live video wallpapers.",
+    "missing_scene_player": "Install linux-wallpaperengine to play Wallpaper Engine scenes."
+  },
   "look": {
     "dark": "Dark",
     "dysfunctional": "Dysfunctional",
@@ -91,45 +95,45 @@
     "search_placeholder": "Search wallpapers",
     "settings": "Settings",
     "sort": "Sort",
-    "title": "Wallpaper Widget",
+    "title": "Oriel",
     "undo": "Undo"
   },
   "settings": {
     "background_dim": {
       "description": "How much the screen behind the carousel is darkened, in percent.",
-      "label": "Background Dimming"
+      "label": "Appearance · Background Dimming"
     },
     "bias_exit": {
       "description": "How the Bias layout closes when you apply a wallpaper.",
-      "label": "Bias Exit Animation"
+      "label": "Layouts · Bias Exit Animation"
     },
     "bias_origin": {
       "description": "Which screen edge the Bias bands sit on.",
-      "label": "Bias Edge"
+      "label": "Layouts · Bias Edge"
     },
     "card_gap": {
       "description": "Space between the pictures, in pixels.",
-      "label": "Picture Spacing"
+      "label": "Appearance · Picture Spacing"
     },
     "card_size": {
       "description": "Size of the pictures, in percent.",
-      "label": "Picture Size"
+      "label": "Appearance · Picture Size"
     },
     "close_on_apply": {
       "description": "Close the carousel once a wallpaper is applied.",
-      "label": "Close After Applying"
+      "label": "General · Close After Applying"
     },
     "corner_radius": {
       "description": "How round the corners are. 0 makes them square.",
-      "label": "Picture Rounding"
+      "label": "Appearance · Picture Rounding"
     },
     "crescents_exit": {
       "description": "How the Crescents layout closes when you apply a wallpaper.",
-      "label": "Crescents Exit Animation"
+      "label": "Layouts · Crescents Exit Animation"
     },
     "crescents_origin": {
       "description": "Which screen edge or corner the Crescents discs sit on.",
-      "label": "Crescents Anchor"
+      "label": "Layouts · Crescents Anchor"
     },
     "exit": {
       "cascade": "Cascade",
@@ -142,7 +146,7 @@
     },
     "notify_on_change": {
       "description": "Show a notification with an Undo button when the wallpaper changes.",
-      "label": "Notification on Change"
+      "label": "General · Notification on Change"
     },
     "origin": {
       "bottom": "Bottom",
@@ -156,35 +160,71 @@
     },
     "osd_on_change": {
       "description": "Briefly show the wallpaper name in Pollen's on-screen popup.",
-      "label": "Popup on Change"
+      "label": "General · Popup on Change"
     },
     "show_buttons": {
       "description": "Show the buttons above the pictures. The h key in the carousel changes this too.",
-      "label": "Show Buttons"
+      "label": "Interface · Show Buttons"
     },
     "show_names": {
       "description": "Show the name of the selected wallpaper below the pictures.",
-      "label": "Show Wallpaper Name"
+      "label": "Interface · Show Wallpaper Name"
     },
     "show_shortcuts": {
       "description": "Show the list of keys below the pictures. The ? key in the carousel changes this too.",
-      "label": "Show Shortcut List"
+      "label": "Interface · Show Shortcut List"
+    },
+    "show_wallpaper_engine": {
+      "description": "Include video and scene wallpapers from your Steam Wallpaper Engine workshop folder.",
+      "label": "Wallpaper Engine · Enable"
     },
     "side_opacity": {
       "description": "How solid the pictures around the selected one are, in percent. Lower values let your windows show through.",
-      "label": "Picture Opacity"
+      "label": "Appearance · Picture Opacity"
     },
     "slant": {
       "description": "How slanted the pictures of the Strip and Bias layouts are. 0 also makes the buttons straight, in every layout.",
-      "label": "Slant"
+      "label": "Appearance · Slant"
     },
     "wallpaper_dir": {
       "description": "Where your wallpapers are. Leave empty to use the folder set in Pollen.",
-      "label": "Wallpaper Folder"
+      "label": "General · Wallpaper Folder"
+    },
+    "we_disable_mouse": {
+      "description": "Ignore pointer movement in Wallpaper Engine scenes.",
+      "label": "Wallpaper Engine · Disable Mouse Input"
+    },
+    "we_disable_parallax": {
+      "description": "Turn off camera parallax in Wallpaper Engine scenes.",
+      "label": "Wallpaper Engine · Disable Parallax"
+    },
+    "we_fps": {
+      "auto": "Match Display",
+      "description": "Frame-rate cap for Wallpaper Engine scenes.",
+      "fps120": "120 FPS",
+      "fps30": "30 FPS",
+      "fps60": "60 FPS",
+      "label": "Wallpaper Engine · Scene FPS Cap"
+    },
+    "we_mute": {
+      "description": "Mute audio from Wallpaper Engine scenes.",
+      "label": "Wallpaper Engine · Mute Scene Audio"
+    },
+    "we_scaling": {
+      "default": "Project Default",
+      "description": "How Wallpaper Engine scenes fit your monitor.",
+      "fill": "Fill (Crop)",
+      "fit": "Fit (Letterbox)",
+      "label": "Wallpaper Engine · Scene Scaling",
+      "stretch": "Stretch"
+    },
+    "we_volume": {
+      "description": "Master volume for Wallpaper Engine scenes when unmuted (0-100).",
+      "label": "Wallpaper Engine · Scene Volume"
     }
   },
   "shortcut": {
-    "label": "Wallpaper Widget"
+    "label": "Oriel"
   },
   "sort": {
     "color": "Color",

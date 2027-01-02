@@ -1,5 +1,6 @@
 local history = require("./src/history.luau")
 local library = require("./src/library.luau")
+local live = require("./src/live.luau")
 local switcher = require("./src/switcher.luau")
 
 local wallpapers = {}
@@ -28,7 +29,7 @@ local shownPaths = nil -- output name -> wallpaper
 local function followChanges()
   local paths, changed = {}, nil
   for _, output in ipairs(platform.outputs()) do
-    local path = output.name and platform.wallpaperPath(output.name)
+    local path = output.name and live.fromPollen(platform.wallpaperPath(output.name))
     if path and path ~= "" then
       paths[output.name] = path
       if shownPaths and shownPaths[output.name] and shownPaths[output.name] ~= path then changed = path end
