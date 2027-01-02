@@ -126,7 +126,17 @@ carousel.setHooks({
 })
 
 local function toggle(key)
-  visibility.toggle(key)
+  if key == "show_buttons" then
+    if not visibility.shown("show_buttons") and carousel.row ~= nil then
+      carousel.row = nil
+      render()
+      return
+    end
+    visibility.toggle(key)
+    if not visibility.shown("show_buttons") then carousel.row = nil end
+  else
+    visibility.toggle(key)
+  end
   render()
 end
 
