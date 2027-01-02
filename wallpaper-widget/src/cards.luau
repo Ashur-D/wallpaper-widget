@@ -17,9 +17,9 @@ local send, skewed = scene.send, scene.skewed
 
 -- Puts nodes at their own places in one area, later ones on top. Every item is { x, y, height, node }
 -- with node(translateX, translateY) making it.
-local function layered(items)
+local function layered(items, asRow)
   if #items == 0 then return {} end
-  if scene.measures.isRow then
+  if asRow then
     -- Slanted cards placed on their own would take the clicks of the cards beside them.
     local nodes = {}
     for i, item in ipairs(items) do
@@ -59,6 +59,7 @@ local function card(slot, translateX, translateY)
   local faceScale = isMiddle and not scene.measures.isGrid and math.max(MIN_SCALE, 1 - 2 * scene.turn) or 1
 
   local isBroken = picture ~= nil and scene.view.failures[path] == true
+  local shadeAbove = scene.measures.hasBackdrop and picture ~= nil and not isBroken
 
   -- Black behind the picture shines through it and makes it darker.
   local borderWidth = (isMiddle or isActive) and 3 or 0
@@ -71,7 +72,7 @@ local function card(slot, translateX, translateY)
       width = width,
       height = height,
       translateY = isBroken and -height or 0, -- leaving it out would keep the old value
-      opacity = 1 - shade,
+      opacity = shadeAbove and 1 or (1 - shade),
       scaleX = faceScale,
       fit = "cover",
       radius = radius,
@@ -107,10 +108,21 @@ local function card(slot, translateX, translateY)
       fill = "surface_container",
     }, { ui.glyph({ key = "glyph", name = "photo-off", size = 28, color = "on_surface_variant" }) }))
   end
+  if shadeAbove and shade > 0 then
+    table.insert(faces, ui.box({
+      key = "shade",
+      width = width,
+      height = height,
+      translateY = -height,
+      radius = radius,
+      fill = ("#000000%02x"):format(math.round(shade * 255)),
+    }))
+  end
 
   local distance = scene.measures.isGrid and (isMiddle and 0 or 1) or math.min(1, math.abs(slot.place - scene.position))
   local sideAlpha = scene.measures.hasBackdrop and 1 or (1 - (1 - scene.sideOpacity) * distance)
-  return skewed(scene.cardSkew, {
+  local skew = slot.skew ~= nil and scene.skewFor(slot.skew) or scene.cardSkew
+  return skewed(skew, {
     key = "card-" .. slot.place,
     width = width,
     height = height,
@@ -121,8 +133,8 @@ local function card(slot, translateX, translateY)
     width = width,
     height = height,
     radius = radius,
-    fill = shade > 0 and "#000000" or nil,
-  }, faces, slot.rotation)
+    fill = shade > 0 and not shadeAbove and "#000000" or nil,
+  }, faces, slot.rotation, slot.scale)
 end
 
 -- Reports whole wheel notches. The base moves along, and starts afresh after every pause.
@@ -161,23 +173,27 @@ local function inputArea(slots)
   end
   -- The strip fills the whole width; backdrop layouts apply on backdrop click; others close beside cards.
   if scene.measures.hasBackdrop then
-    if scene.measures.isRow then
-      local firstX = #slots > 0 and slots[1].x or scene.screenWidth
-      local overhang = scene.measures.overhang or 0
-      local heroWidth = math.max(1, firstX + overhang - scene.cardGap)
-      table.insert(items, { x = -overhang, y = 0, height = scene.measures.height, node = function(x, y)
-        return skewed(scene.cardSkew, {
-          key = "backdrop-target",
-          width = heroWidth,
-          height = scene.measures.height,
-          translateX = x,
-          translateY = y,
-        }, {
-          width = heroWidth,
-          height = scene.measures.height,
-          onClick = function() send("card", scene.view.destination) end,
-        }, {})
-      end })
+    if scene.measures.isRow and #slots > 0 then
+      local firstBand = slots[1].place == scene.view.destination and slots[2] or slots[1]
+      if firstBand then
+        local overhang = scene.measures.overhang or 0
+        local heroWidth = math.max(1, firstBand.x + overhang - scene.cardGap)
+        table.insert(items, { x = -overhang, y = 0, height = scene.measures.height, node = function(x, y)
+          return skewed(scene.cardSkew, {
+            key = "backdrop-target",
+            width = heroWidth,
+            height = scene.measures.height,
+            translateX = x,
+            translateY = y,
+          }, {
+            width = heroWidth,
+            height = scene.measures.height,
+            onClick = function() send("card", scene.view.destination) end,
+          }, {})
+        end })
+      else
+        addArea("backdrop-target", 0, scene.screenWidth, function() send("card", scene.view.destination) end)
+      end
     else
       addArea("backdrop-target", 0, scene.screenWidth, function() send("card", scene.view.destination) end)
     end
@@ -186,20 +202,28 @@ local function inputArea(slots)
   end
   -- A click between two pictures of the wall does nothing.
   if scene.measures.isGrid then addArea("between", scene.measures.left, scene.screenWidth - 2 * scene.measures.left, function() end) end
-  for _, slot in ipairs(slots) do
-    table.insert(items, { x = slot.x, y = slot.y, height = slot.height, node = function(x, y)
-      return skewed(scene.cardSkew, {
-        key = "target-" .. slot.place,
-        width = slot.width,
-        height = slot.height,
-        translateX = x,
-        translateY = y,
-      }, {
-        width = slot.width,
-        height = slot.height,
-        onClick = function() send("card", slot.place) end,
-      }, {}, slot.rotation)
-    end })
+  for i, slot in ipairs(slots) do
+    local width, isHidden = slot.width, slot.isHidden == true
+    if scene.measures.name == "bias" then
+      local after = slots[i + 1]
+      isHidden = slot.place == scene.view.destination or after == nil
+      width = after and math.max(1, after.x - slot.x - scene.cardGap) or 1
+    end
+    if not isHidden then
+      table.insert(items, { x = slot.x, y = slot.y, height = slot.height, node = function(x, y)
+        return skewed(scene.cardSkew, {
+          key = "target-" .. slot.place,
+          width = width,
+          height = slot.height,
+          translateX = x,
+          translateY = y,
+        }, {
+          width = width,
+          height = slot.height,
+          onClick = function() send("card", slot.place) end,
+        }, {}, slot.rotation, slot.scale)
+      end })
+    end
   end
   -- A scroll area has no size of its own; it fills this column.
   return ui.column({
@@ -221,40 +245,82 @@ local function inputArea(slots)
           -- A single wallpaper leaves room beside it.
           onClick = #slots == 1 and function() send("close") end or nil,
           translateY = (scene.wheel.offset and scene.wheel.offset / scene.uiScale - WHEEL_ROOM or 0) - scene.scrollInsetY,
-        }, layered(items)),
+        }, layered(items, scene.measures.isRow)),
       }),
       ui.box({ key = "below", width = 1, height = WHEEL_ROOM }),
     }),
   })
 end
 
-local function backdropImage(key, place, opacity, translateY, allowFull)
-  local path = scene.paths[(place - 1) % #scene.paths + 1]
-  local thumb = pictureOf(path, place == scene.view.destination)
-  local chosen = (allowFull and not scene.view.failures[path]) and path or thumb
-  if not chosen then
-    return ui.box({
-      key = key,
-      width = scene.screenWidth,
-      height = scene.measures.height,
-      translateY = translateY,
-      opacity = opacity,
-      fill = "surface_container",
-    })
+local shownSource, underSource, fullPath
+local drawnPlaces = {} -- of the cards in the last drawing, as place -> true
+
+local function stageBackdrop(base, atRest)
+  local W, H = scene.screenWidth, scene.measures.height
+  local nodes, used = {}, {}
+  local function pathAt(place) return scene.paths[(place - 1) % #scene.paths + 1] end
+  local function add(source, isVisible)
+    if not source or used[source] then return end
+    used[source] = true
+    table.insert(nodes, ui.image({
+      key = "bg-" .. source,
+      path = source,
+      width = W,
+      height = H,
+      fit = "cover",
+      translateX = isVisible and 0 or 2 * W,
+      translateY = -#nodes * H,
+      opacity = scene.keepsBackdrop and 1 or scene.layoutFade,
+    }))
   end
-  return ui.image({
-    key = key,
-    path = chosen,
-    width = scene.screenWidth,
-    height = scene.measures.height,
-    translateY = translateY,
-    opacity = opacity,
-    fit = "cover",
-  })
+
+  local path = pathAt(base)
+  local isFailed = scene.view.failures[path] == true
+  local source = not isFailed and pictureOf(path, base == scene.view.destination) or nil
+  if source and source ~= shownSource then
+    underSource, shownSource = shownSource, source
+  elseif isFailed then
+    underSource, shownSource = nil, nil
+  end
+  if atRest and not isFailed and not thumbnails.coverScreen() then
+    fullPath = path
+  elseif fullPath ~= path then
+    fullPath = nil
+  end
+
+  if isFailed then
+    table.insert(nodes, ui.box({
+      key = "bg-failed",
+      width = W,
+      height = H,
+      fill = "surface_container",
+      opacity = scene.keepsBackdrop and 1 or scene.layoutFade,
+    }))
+  else
+    if scene.layoutFade == 1 or scene.keepsBackdrop then add(underSource, true) end
+    add(shownSource, true)
+    add(fullPath, true)
+  end
+  add(thumbnails.find(pathAt(scene.view.destination)), false)
+  for place = base - 1, base + scene.measures.reach + 2 do
+    add(thumbnails.find(pathAt(place)), false)
+  end
+  return nodes
 end
 
 function cards.draw()
-  local slots = layouts.slots(scene.measures, scene.position, scene.scroll, scene.view.destination, #scene.paths)
+  local gone = scene.exitGone or 0
+  local slots = layouts.slots(scene.measures, scene.position, scene.scroll, scene.view.destination, #scene.paths, gone)
+  -- Going back, a disc starts as the whole screen. Its first drawing has exactly that size, for
+  -- which the texture is loaded already; any other size would leave it empty for a moment.
+  local first = slots[1]
+  if gone == 0 and scene.measures.name == "crescents" and first and first.place - scene.position < 1 and not drawnPlaces[first.place] then
+    first.x, first.y, first.width, first.radius, first.scale = 0, 0, scene.screenWidth, 0, 1
+  end
+  drawnPlaces = {}
+  for _, slot in ipairs(slots) do
+    drawnPlaces[slot.place] = true
+  end
   local items = {}
   for i, slot in ipairs(slots) do
     items[i] = { x = slot.x, y = slot.y, height = slot.height, node = function(x, y) return card(slot, x, y) end }
@@ -262,23 +328,32 @@ function cards.draw()
   local cardsNode
   if scene.measures.hasBackdrop then
     local base = math.floor(scene.position)
-    local frac = scene.position - base
-    local atRest = scene.position == scene.view.destination and scene.layoutFade == 1
-    local bgLayers = { backdropImage("bg-base", base, 1, 0, atRest) }
-    if frac > 0.001 then
-      table.insert(bgLayers, backdropImage("bg-next", base + 1, frac, -scene.measures.height, false))
-    end
-    cardsNode = ui.column({ key = "cards", width = scene.screenWidth, height = scene.measures.height, align = "start", opacity = scene.layoutFade }, {
-      ui.column({ key = "backdrop", width = scene.screenWidth, height = scene.measures.height, align = "start" }, bgLayers),
-      ui.column({ key = "foreground", width = scene.screenWidth, height = scene.measures.height, align = "start", translateY = -scene.measures.height }, layered(items)),
+    local H = scene.measures.height
+    local atRest = gone == 0 and scene.position == scene.view.destination and scene.layoutFade == 1
+    local bgLayers = stageBackdrop(base, atRest)
+    cardsNode = ui.column({ key = "cards", width = scene.screenWidth, height = H, align = "start" }, {
+      ui.column({ key = "backdrop", width = scene.screenWidth, height = H, align = "start", opacity = gone > 0 and 0 or 1 }, bgLayers),
+      ui.column({
+        key = "foreground",
+        width = scene.screenWidth,
+        height = H,
+        align = "start",
+        translateX = (1 - scene.layoutFade) * scene.screenWidth * 0.5,
+        translateY = -H,
+      }, layered(items, false)),
     })
   else
-    cardsNode = ui.column({ key = "cards", width = scene.screenWidth, height = scene.measures.height, align = "start", opacity = scene.layoutFade }, layered(items))
+    shownSource, underSource, fullPath = nil, nil, nil
+    cardsNode = ui.column({ key = "cards", width = scene.screenWidth, height = scene.measures.height, align = "start", opacity = scene.layoutFade }, layered(items, scene.measures.isRow))
   end
-  return ui.column({ key = "carousel", width = scene.screenWidth, height = scene.measures.height, align = "start", clip = true }, {
+  local targets = scene.measures.hasBackdrop
+    and layouts.slots(scene.measures, scene.view.destination, scene.scroll, scene.view.destination, #scene.paths)
+    or slots
+  local carouselKey = "carousel-" .. (scene.measures.isStage and "stage" or scene.measures.name)
+  return ui.column({ key = carouselKey, width = scene.screenWidth, height = scene.measures.height, align = "start", clip = true }, {
     cardsNode,
-    inputArea(slots),
-    scene.back and details.draw() or nil,
+    inputArea(targets),
+    (scene.back and gone == 0) and details.draw() or nil,
   })
 end
 

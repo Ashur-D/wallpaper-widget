@@ -13,6 +13,7 @@ local visibility = require("./src/visibility.luau")
 
 local LAYER_ID = "strip"
 local FADE_OUT_SECONDS = "0.16"
+local EXIT_FALLBACK_SECONDS = "1.5"
 -- With Shift, most keyboards send a key of its own.
 local TAB_STEPS = { ["Tab"] = 1, ["shift+Tab"] = -1, ["shift+ISO_Left_Tab"] = -1 }
 
@@ -72,6 +73,7 @@ local function publish()
     canUndo = switcher.canUndo(),
     outputs = carousel.outputNames(),
     targetOutput = carousel.targetOutput,
+    exitId = carousel.exitId(),
   })
 end
 
@@ -96,9 +98,27 @@ local function render()
   publish()
 end
 
+local function finishExit(id)
+  if not carousel.isExitPending(id) then return end
+  platform.layer.hide(LAYER_ID)
+  carousel.commitExit()
+end
+
+platform.state.watch("strip-exit-done", finishExit)
+
 carousel.setHooks({
   render = render,
   jump = function() jumpRevision = jumpRevision + 1 end,
+  onExitStart = function(id)
+    if platform.getSetting("shell.animation.enabled") == false then
+      finishExit(id)
+      return
+    end
+    local isWaiting = platform.runAsync({ "sleep", EXIT_FALLBACK_SECONDS }, function()
+      finishExit(id)
+    end)
+    if not isWaiting then finishExit(id) end
+  end,
 })
 
 local function toggle(key)
@@ -108,7 +128,7 @@ end
 
 -- Clicks and wheel steps arrive from the layer.
 platform.state.watch("strip-click", function(click)
-  if not click or not carousel.isOpen then return end
+  if not click or not carousel.isOpen or carousel.isExitPending() then return end
   -- What follows on these two is not about the buttons, and neither is the mouse.
   if tabSteps and (not click.isFromTab or click.action == "search" or click.action == "preview") then
     tabSteps = nil
@@ -178,7 +198,7 @@ platform.state.watch("strip-click", function(click)
 end)
 
 function onKey(chord, pressed, repeated)
-  if not pressed then return end
+  if not pressed or carousel.isExitPending() then return end
   if not carousel.isPreviewing then
     if TAB_STEPS[chord] then
       tabSteps = (tabSteps or 0) + TAB_STEPS[chord]
@@ -219,7 +239,12 @@ function onOpen(_context)
   openToken = openToken + 1
   tabSteps = nil
   opensSettings = false
+  local appliedPath = carousel.isExitPending() and carousel.commitExit() or nil
   carousel.open()
+  if appliedPath then
+    carousel.current = appliedPath
+    publish()
+  end
   local focused = platform.focusedOutputName()
   platform.layer.configure(LAYER_ID, { output = (focused and focused ~= "") and focused or "all" })
   platform.layer.show(LAYER_ID)
@@ -234,6 +259,11 @@ end
 function onClose()
   carousel.close()
   publish()
+  if carousel.isExitPending() then
+    visibility.save(opensSettings)
+    opensSettings = false
+    return
+  end
   if platform.getSetting("shell.animation.enabled") == false then
     finishClosing()
     return

@@ -39,6 +39,27 @@ local carousel = {
   isOpen = false,
 }
 
+local pendingExit = nil
+local exitCounter = 0
+
+function carousel.exitId()
+  return pendingExit and pendingExit.id or 0
+end
+
+function carousel.isExitPending(id)
+  return pendingExit ~= nil and (id == nil or pendingExit.id == id)
+end
+
+function carousel.commitExit()
+  local pending = pendingExit
+  if not pending then return nil end
+  pendingExit = nil
+  carousel.current = pending.path
+  switcher.apply(pending.path, pending.output)
+  switcher.announce(pending.path, pending.undoId)
+  return pending.path
+end
+
 local THEMES_PER_PAGE = 10
 
 local ordered = {} -- all wallpapers in the chosen sort order
@@ -358,12 +379,22 @@ local function loadSoon()
 end
 
 local function applyWallpaper(path)
+  if pendingExit then return end
   if not platform.fileExists(path) then
     loadSoon()
     return
   end
   forgetMissingOutput()
   local undoId = switcher.remember(switcher.snapshot())
+  if layouts.isStage(layouts.current()) then
+    exitCounter = exitCounter + 1
+    pendingExit = { id = exitCounter, path = path, output = carousel.targetOutput, undoId = undoId }
+    carousel.isPreviewing = false
+    hooks.render()
+    if hooks.onExitStart then hooks.onExitStart(exitCounter) end
+    panel.close()
+    return
+  end
   carousel.current = path
   hooks.render()
   switcher.apply(path, carousel.targetOutput)
@@ -589,6 +620,7 @@ function carousel.setHooks(newHooks)
 end
 
 function carousel.handleKey(chord, repeated)
+  if pendingExit then return end
   if chord == "Left" then
     carousel.step(-1)
   elseif chord == "Right" then
@@ -621,7 +653,7 @@ function carousel.handleKey(chord, repeated)
     if not carousel.searching then carousel.requestTrash() end
   elseif chord == "v" then
     cycleLayout(1)
-  elseif chord == "shift+v" or chord == "shift+V" then
+  elseif chord == "shift+U0056" or chord == "shift+v" then
     cycleLayout(-1)
   elseif chord == "t" or chord == "l" then
     carousel.toggleRow("look")

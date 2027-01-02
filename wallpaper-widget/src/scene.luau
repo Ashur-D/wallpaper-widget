@@ -66,6 +66,9 @@ local scene = {
   scroll = 0, -- first row of the wall
   fade = 1,
   layoutFade = 1,
+  exitGone = 0,
+  chromeOpacity = 1,
+  keepsBackdrop = false,
   turn = 0, -- from 0, the front of the middle card, to 1, its back
   back = nil, -- what the back shows, kept until the card has turned
   hovered = nil, -- key of the button under the pointer
@@ -100,6 +103,8 @@ local function skewProps(amount)
   }
 end
 
+scene.skewFor = function(amount) return skewProps(-amount) end
+
 -- Only the strip has slanted cards; without a slant the buttons are straight too.
 local stripSkew, straight = skewProps(-slant), skewProps(0)
 local barSlant = slant > 0 and 0.3 or 0
@@ -110,10 +115,11 @@ scene.uprightSkew = skewProps(barSlant)
 
 -- Only the inner node has the final shape, so that is where clicks and hovering go. The outer
 -- one reaches above and below it and would block what is there: rows of these need `clip`.
-function scene.skewed(skew, props, innerProps, children, rotation)
+function scene.skewed(skew, props, innerProps, children, rotation, scale)
+  local s = scale or 1
   props.rotation = skew.outer + (rotation or 0)
-  props.scaleX = skew.scaleX
-  props.scaleY = skew.scaleY
+  props.scaleX = skew.scaleX * s
+  props.scaleY = skew.scaleY * s
   innerProps.rotation = skew.inner
   return ui.column(props, { ui.column(innerProps, children) })
 end

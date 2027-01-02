@@ -44,12 +44,12 @@ while [ $# -ge 2 ]; do
 done
 ]==]
 
--- The middle card takes up to this much of the screen width.
-local MIDDLE_CARD_SHARE = 0.463
 local BASE_WIDTH = 960
-local WIDTHS = { BASE_WIDTH, 1440, 1920 }
+-- Pollen keeps up to 128 unused textures whatever their size, so this stops short of 4K.
+local WIDTHS = { BASE_WIDTH, 1440, 1920, 2560 }
 
 local thumbWidth = nil
+local coversScreen = false
 local tool = nil
 local toolChecked = false
 local pathCache = {}
@@ -78,14 +78,15 @@ function thumbnails.tool()
   return tool
 end
 
--- Wide enough for the middle card on the largest screen.
+-- Wide enough to fill the largest screen, as the backdrop layouts do.
 local function targetWidth()
   if not thumbWidth then
     local needed = 0
     for _, output in ipairs(platform.outputs()) do
-      needed = math.max(needed, (output.pixelWidth or output.width or 0) * MIDDLE_CARD_SHARE)
+      local width = output.pixelWidth or output.width or 0
+      local height = output.pixelHeight or output.height or 0
+      needed = math.max(needed, width, height * 16 / 9)
     end
-    needed = needed * (tonumber(platform.getConfig("card_size")) or 100) / 100
     thumbWidth = WIDTHS[#WIDTHS]
     for _, width in ipairs(WIDTHS) do
       if width >= needed then
@@ -93,8 +94,15 @@ local function targetWidth()
         break
       end
     end
+    coversScreen = thumbWidth >= needed
   end
   return thumbWidth
+end
+
+-- Whether thumbnails are sharp on the whole screen, so that the original is not needed there.
+function thumbnails.coverScreen()
+  targetWidth()
+  return coversScreen
 end
 
 local function hashOnto(h, text)

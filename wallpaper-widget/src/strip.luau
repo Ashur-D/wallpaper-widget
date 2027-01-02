@@ -14,6 +14,8 @@ local SLIDE_TIME_MS = 80
 local FADE_TIME_MS = 45
 local LAYOUT_FADE_TIME_MS = 45
 local TURN_TIME_MS = 70
+local CHROME_EXIT_MS = 200
+local EXIT_MS = { bias = 480, crescents = 540 }
 local HIDE_SECONDS = "0.5"
 local MAX_SLIDE_CARDS = 4
 local MAX_SLIDE_ROWS = 2
@@ -23,8 +25,20 @@ local dimFill = ("#000000%02x"):format(math.round(scene.dimAlpha * 255))
 
 local jumpRevision = -1
 local turnedPlace = nil -- the place of the card that `scene.turn` belongs to
+local activeExitId = nil
+local exitMs = 0
+local exitFirstTick = false
+local exitSignaled = false
 local ticking = false
 local isLeaving = false
+
+local function ease(t)
+  return t < 0.5 and 4 * t ^ 3 or 1 - (2 - 2 * t) ^ 3 / 2
+end
+
+local function leave(p)
+  return math.min(1, ease(p / 1.4) / ease(1 / 1.4))
+end
 
 local function setTicking(on)
   if ticking ~= on then
@@ -78,6 +92,7 @@ local function render()
       table.insert(topItems, row)
       topHeight = topHeight + scene.ROW_GAP + (isTall and TALLEST_ROW or scene.BAR_HEIGHT)
     end
+    local chromeOpacity = scene.chromeOpacity
     local screenChildren = {
       carouselNode,
       ui.column({
@@ -86,6 +101,7 @@ local function render()
         height = topHeight,
         gap = scene.ROW_GAP,
         translateY = -scene.screenHeight + 16,
+        opacity = chromeOpacity,
       }, topItems),
     }
     if #bottomItems > 0 then
@@ -95,14 +111,15 @@ local function render()
         height = bottomHeight,
         gap = scene.ROW_GAP,
         translateY = -topHeight - bottomHeight - 24,
+        opacity = chromeOpacity,
       }, bottomItems))
     end
     layer.render(ui.column({
-      key = "screen",
+      key = "screen-stage",
       width = scene.screenWidth,
       height = scene.screenHeight,
       align = "start",
-      opacity = scene.fade,
+      opacity = activeExitId and 1 or scene.fade,
     }, screenChildren))
     if not scene.isHoveredShown then scene.hovered = nil end
     return
@@ -157,7 +174,10 @@ end
 local function useLayout(name)
   if scene.measures.name == name then return end
   local wasReady = scene.listRevision >= 0
+  local wasStage = scene.measures.isStage and wasReady
   scene.useLayout(name)
+  scene.keepsBackdrop = wasStage and scene.measures.isStage
+  if not scene.keepsBackdrop then scene.wheel = { at = 0 } end
   scene.wheel.base = nil
   scene.position = scene.view.destination
   scene.scroll = targetScroll()
@@ -179,7 +199,6 @@ end
 local function showView(newView)
   if not newView then return end
   scene.view = newView
-  if not newView.open then hideSoon() end
   if scene.view.listRevision ~= scene.listRevision then
     local list = platform.state.get("strip-list")
     if list and list.revision == scene.view.listRevision then
@@ -191,7 +210,33 @@ local function showView(newView)
   useLayout(scene.view.layout)
   tabs.follow()
 
-  local target = scene.view.open and 1 or 0
+  local viewExitId = scene.view.exitId or 0
+  if viewExitId > 0 and scene.measures.isStage then
+    if viewExitId ~= activeExitId then
+      activeExitId = viewExitId
+      exitMs = 0
+      exitFirstTick = true
+      exitSignaled = false
+      scene.exitGone = 0
+      scene.chromeOpacity = 1
+      if not animationsEnabled() then
+        scene.exitGone = 1
+        scene.chromeOpacity = 0
+        exitSignaled = true
+      end
+    end
+  elseif scene.view.open then
+    activeExitId = nil
+    exitMs = 0
+    exitFirstTick = false
+    exitSignaled = false
+    scene.exitGone = 0
+    scene.chromeOpacity = 1
+  end
+
+  if not newView.open and not activeExitId then hideSoon() end
+
+  local target = (scene.view.open or activeExitId ~= nil) and 1 or 0
   if scene.view.destination ~= turnedPlace then scene.turn = 0 end
   turnedPlace = scene.view.destination
   scene.back = scene.view.back or scene.turn > 0 and scene.back or nil
@@ -205,7 +250,8 @@ local function showView(newView)
   scene.position = math.clamp(scene.position, scene.view.destination - MAX_SLIDE_CARDS, scene.view.destination + MAX_SLIDE_CARDS)
   local row = targetScroll()
   scene.scroll = math.clamp(scene.scroll, row - MAX_SLIDE_ROWS, row + MAX_SLIDE_ROWS)
-  setTicking(scene.position ~= scene.view.destination or scene.scroll ~= row or scene.fade ~= target or scene.layoutFade ~= 1 or scene.turn ~= (scene.view.back and 1 or 0))
+  local needsExitTick = activeExitId ~= nil and not exitSignaled
+  setTicking(needsExitTick or scene.position ~= scene.view.destination or scene.scroll ~= row or scene.fade ~= target or scene.layoutFade ~= 1 or scene.turn ~= (scene.view.back and 1 or 0))
   render()
 end
 
@@ -217,7 +263,7 @@ end
 function onFrameTick(deltaMs)
   if not scene.view then return end
   local delta = math.min(tonumber(deltaMs) or 16, 50)
-  local target = scene.view.open and 1 or 0
+  local target = (scene.view.open or activeExitId ~= nil) and 1 or 0
   scene.position = approach(scene.position, scene.view.destination, delta, SLIDE_TIME_MS, 0.003)
   local row = targetScroll()
   scene.scroll = approach(scene.scroll, row, delta, SLIDE_TIME_MS, 0.003)
@@ -226,8 +272,32 @@ function onFrameTick(deltaMs)
   local turnTarget = scene.view.back and 1 or 0
   scene.turn = approach(scene.turn, turnTarget, delta, TURN_TIME_MS, 0.01)
   if scene.turn == 0 then scene.back = nil end
-  if scene.position == scene.view.destination and scene.scroll == row and scene.fade == target and scene.layoutFade == 1 and scene.turn == turnTarget then setTicking(false) end
+
+  local finishedExitId = nil
+  if activeExitId and not exitSignaled then
+    if exitFirstTick then
+      exitFirstTick = false
+    else
+      exitMs = exitMs + delta
+    end
+    local duration = EXIT_MS[scene.measures.name] or 480
+    local p = math.min(1, exitMs / duration)
+    scene.exitGone = leave(p)
+    scene.chromeOpacity = 1 - math.min(1, exitMs / CHROME_EXIT_MS)
+    if p >= 1 then
+      exitSignaled = true
+      finishedExitId = activeExitId
+    end
+  end
+
+  local needsExitTick = activeExitId ~= nil and not exitSignaled
+  if not needsExitTick and scene.position == scene.view.destination and scene.scroll == row and scene.fade == target and scene.layoutFade == 1 and scene.turn == turnTarget then
+    setTicking(false)
+  end
   render()
+  if finishedExitId then
+    platform.state.set("strip-exit-done", finishedExitId)
+  end
 end
 
 platform.state.watch("strip-view", showView)

@@ -3,6 +3,10 @@ local layouts = {}
 
 layouts.NAMES = { "strip", "stack", "fan", "wall", "bias", "crescents" }
 
+function layouts.isStage(name)
+  return name == "bias" or name == "crescents"
+end
+
 local STACK_REACH, FAN_REACH = 5, 6 -- how many cards show on each side
 local WALL_COLUMNS = 5
 local WALL_SHARE = 0.8 -- of the screen width
@@ -74,12 +78,14 @@ function layouts.measure(name, screenWidth, screenHeight, size, gap, slant)
     measures.left = (screenWidth - columns * (width + gap) + gap) / 2
   elseif name == "bias" then
     measures.height = screenHeight
-    measures.skew = math.min(0.45, (slant or 0) * 4)
+    measures.reach = 5
+    measures.skew = math.min(0.22, (slant or 0) * 2.5)
     measures.overhang = measures.skew * screenHeight / 2
     measures.edge = screenWidth * 0.6
     measures.bandWidth = (screenWidth + measures.overhang - measures.edge) * (1 - 0.78) / (1 - 0.78 ^ 5)
   elseif name == "crescents" then
     measures.height = screenHeight
+    measures.reach = 3
     measures.disc = screenHeight * 0.47 * math.min(size, 1)
   end
   return measures
@@ -200,49 +206,76 @@ local function wallSlots(measures, scroll, destination, count)
   return slots
 end
 
-local function biasSlots(measures, position, count)
-  if count <= 1 then return {} end
-  local BANDS, RATIO = 5, 0.78
-  local function edge(offset)
-    if offset < 1 then return mix(-measures.overhang, measures.edge, offset) end
+local function biasSlots(measures, position, count, gone)
+  gone = gone or 0
+  if count == 0 then return {} end
+  if count == 1 and gone == 0 then return {} end
+  local RATIO = 0.78
+  local W = measures.screenWidth
+  local function edge(offset) -- for offset >= 1
     return measures.edge + measures.bandWidth * (1 - RATIO ^ (offset - 1)) / (1 - RATIO)
   end
-  local slots = {}
-  for place = math.floor(position) + 1, math.ceil(position) + BANDS do
+  local slots, base = {}, math.floor(position)
+  local first = base
+  local last = count == 1 and base or (base + measures.reach + 1)
+  for place = first, last do
     local offset = place - position
-    local x = edge(offset)
+    local raw = offset <= 0 and 0 or offset < 1 and mix(0, measures.edge, offset) or edge(offset)
+    local x = gone > 0 and mix(raw, W + measures.overhang, gone) or raw
+    local near = math.clamp(offset, 0, 1)
+    local lean = measures.overhang > 0 and math.min(1, (x - raw) / measures.overhang) or 0
     table.insert(slots, {
       place = place,
       x = x,
       y = 0,
-      width = math.max(1, edge(offset + 1) - x - measures.gap),
+      width = W,
       height = measures.height,
       radius = 0,
-      shade = 0.08 + 0.06 * math.max(0, offset - 1),
-      opacity = math.clamp(offset / 0.5, 0, 1),
+      skew = measures.skew * math.max(near, lean),
+      shade = offset <= 0 and 0 or (0.08 * near + 0.06 * math.max(0, offset - 1)),
     })
   end
   return slots
 end
 
-local function crescentSlots(measures, position, count)
-  if count <= 1 then return {} end
-  local DISCS, RATIO = 3, 0.68
-  local W, H = measures.screenWidth, measures.height
-  local cover = math.sqrt(W * W + H * H / 4) * 1.35
-  local slots = {}
-  for place = math.floor(position) + 1, math.ceil(position) + DISCS do
-    local offset = place - position
-    local radius = offset < 1 and mix(cover, measures.disc, 1 - (1 - offset) ^ 2) or measures.disc * RATIO ^ (offset - 1)
+local function crescentSlots(measures, position, count, gone)
+  gone = gone or 0
+  if count == 0 then return {} end
+  if count == 1 and gone == 0 then return {} end
+  local RATIO, DISCS = 0.68, measures.reach
+  local W, H, disc = measures.screenWidth, measures.height, measures.disc
+  local cornerScale = tonumber(platform.getSetting("shell.corner_radius_scale")) or 1
+  if cornerScale <= 0 then cornerScale = 1 end
+  local slots, base = {}, math.floor(position)
+  local first = gone > 0 and base or (base + 1)
+  local last = count == 1 and base or (base + DISCS + 1)
+  for place = first, last do
+    local unshifted = place - position
+    local offset = math.max(0, unshifted + (DISCS + 1) * gone)
+    if gone > 0 and offset >= DISCS + 1 then continue end
+    local r = disc * RATIO ^ math.max(0, offset - 1)
+    -- The last one grows out of the screen edge instead of fading in.
+    r = math.max(0.5, r * math.clamp(DISCS + 1 - offset, 0, 1))
+    local x, y = W - 1.25 * r, H / 2 + 0.5 * (disc - r) - r
+    local width, height, radius = 2 * r, 2 * r, r
+    if offset < 1 then
+      x, y = mix(0, x, offset), mix(0, y, offset)
+      width, height = mix(W, width, offset), mix(H, height, offset)
+      radius = math.min(width, height) / 2 * (1 - (1 - offset) ^ 3)
+    end
+    local scale = math.max(0.001, height / H)
+    local fixedWidth = width / scale
+    x, y = x + (width - fixedWidth) / 2, y + (height - H) / 2
     table.insert(slots, {
       place = place,
-      x = W - 0.25 * math.min(radius, measures.disc) - radius,
-      y = H / 2 + 0.5 * math.max(0, measures.disc - radius) - radius,
-      width = 2 * radius,
-      height = 2 * radius,
-      radius = radius,
-      shade = 0.06 * math.max(0, offset - 1),
-      opacity = math.min(math.clamp(offset / 0.5, 0, 1), math.clamp(DISCS + 1 - offset, 0, 1)),
+      x = x,
+      y = y,
+      width = fixedWidth,
+      height = H,
+      radius = radius / scale / cornerScale,
+      scale = scale,
+      isHidden = offset >= DISCS + 1,
+      shade = 0.06 * math.max(0, unshifted - 1),
     })
   end
   return slots
@@ -250,12 +283,12 @@ end
 
 -- Where the cards are, from back to front: { place, x, y, width, height, shade, rotation, opacity }.
 -- position is the place in the middle; scroll is the first row that the wall shows.
-function layouts.slots(measures, position, scroll, destination, count)
+function layouts.slots(measures, position, scroll, destination, count, gone)
   if measures.name == "stack" then return stackSlots(measures, position, destination, count) end
   if measures.name == "fan" then return fanSlots(measures, position, destination, count) end
   if measures.name == "wall" then return wallSlots(measures, scroll, destination, count) end
-  if measures.name == "bias" then return biasSlots(measures, position, count) end
-  if measures.name == "crescents" then return crescentSlots(measures, position, count) end
+  if measures.name == "bias" then return biasSlots(measures, position, count, gone) end
+  if measures.name == "crescents" then return crescentSlots(measures, position, count, gone) end
   return stripSlots(measures, position, destination, count)
 end
 
