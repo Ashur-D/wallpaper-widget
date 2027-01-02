@@ -62,8 +62,8 @@ local function render()
     return
   end
   local barButtons = rows.mainButtons()
-  -- Tab brings hidden buttons back for as long as it is used.
-  local showButtons = scene.view.showButtons or scene.view.tabSteps ~= nil
+  -- Tab brings hidden buttons back only when no row is open to step through.
+  local showButtons = scene.view.showButtons or (scene.view.tabSteps ~= nil and not scene.view.row)
   -- What is typed shows in the first one.
   if not showButtons then barButtons = scene.view.searching and { barButtons[1] } or {} end
   local nameNode = buttons.names(barButtons)
@@ -71,6 +71,9 @@ local function render()
   local barStops = tabs.takeDrawn()
   local row, isTall = rows.open()
   local rowStops = tabs.takeDrawn()
+  local TOOLBAR_HEIGHT = 26 + scene.ROW_GAP + scene.BAR_HEIGHT
+  local rowInToolbar = not showButtons and row ~= nil and not scene.view.searching
+  local tabsShown = showButtons or (row ~= nil and scene.view.tabSteps ~= nil)
 
   if scene.measures.isStage and hasCards then
     local carouselNode = cards.draw()
@@ -84,15 +87,21 @@ local function render()
       table.insert(bottomItems, texts.hints())
       bottomHeight = bottomHeight + texts.HINT_HEIGHT
     end
-    if tabs.finish(barStops, rowStops, tabs.takeDrawn(), showButtons) then
+    if tabs.finish(barStops, rowStops, tabs.takeDrawn(), tabsShown) then
       render()
       return
     end
-    local topItems = { nameNode, mainNode }
-    local topHeight = 26 + scene.ROW_GAP + scene.BAR_HEIGHT
-    if row then
-      table.insert(topItems, row)
-      topHeight = topHeight + scene.ROW_GAP + (isTall and TALLEST_ROW or scene.BAR_HEIGHT)
+    local topItems, topHeight
+    if rowInToolbar then
+      topItems = { ui.column({ key = "toolbar-row", width = scene.screenWidth, height = TOOLBAR_HEIGHT, justify = "end" }, { row }) }
+      topHeight = TOOLBAR_HEIGHT
+    else
+      topItems = { nameNode, mainNode }
+      topHeight = TOOLBAR_HEIGHT
+      if row then
+        table.insert(topItems, row)
+        topHeight = topHeight + scene.ROW_GAP + (isTall and TALLEST_ROW or scene.BAR_HEIGHT)
+      end
     end
     local chromeOpacity = scene.chromeOpacity
     local controlsAtBottom = scene.measures.name == "bias" and scene.measures.origin == "top"
@@ -132,8 +141,13 @@ local function render()
     return
   end
 
-  local children = { nameNode, mainNode }
-  if row then table.insert(children, row) end
+  local children
+  if rowInToolbar then
+    children = { ui.column({ key = "toolbar-row", width = scene.screenWidth, height = TOOLBAR_HEIGHT, justify = "end" }, { row }) }
+  else
+    children = { nameNode, mainNode }
+    if row then table.insert(children, row) end
+  end
   if not hasCards then
     table.insert(children, texts.message())
   else
@@ -142,12 +156,12 @@ local function render()
   end
   if scene.view.showHints then table.insert(children, texts.hints()) end
 
-  if tabs.finish(barStops, rowStops, tabs.takeDrawn(), showButtons) then
+  if tabs.finish(barStops, rowStops, tabs.takeDrawn(), tabsShown) then
     render()
     return
   end
   -- Makes up for the row, so that the buttons at the top stay where they are when one opens.
-  if not row then
+  if rowInToolbar or not row then
     table.insert(children, ui.box({ key = "row-room", width = 1, height = TALLEST_ROW }))
   elseif not isTall then
     table.insert(children, ui.box({ key = "row-room", width = 1, height = TALLEST_ROW - scene.BAR_HEIGHT - scene.ROW_GAP }))

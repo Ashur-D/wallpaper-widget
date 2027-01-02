@@ -29,16 +29,16 @@ Press **`v`** (or **`Shift+V`** to go backwards) to switch between 6 layouts:
 | --- | --- |
 | `Left` / `Right` / `Up` / `Down` | Browse wallpapers (hold to keep scrolling) |
 | `Enter` | Apply selected wallpaper |
-| `Space` | Apply a random wallpaper |
+| `Space` / `p` | Full-screen preview |
+| `r` | Apply a random wallpaper |
 | `v` / `Shift+V` | Next / previous layout |
-| `/` | Search by filename |
-| `s` | Sort order (Name, Newest, Last used, Largest, Colorful, Color, Shuffle) |
-| `d` | Filter by subfolder |
+| `/` | Search by filename (`Delete` exits search) |
+| `s` / `Shift+S` | Next / previous sort order (Name, Newest, Last used, Largest, Colorful, Color, Shuffle) |
+| `d` / `Shift+D` | Next / previous subfolder |
 | `f` | Filter by color, aspect ratio, or resolution (1080p+, 1440p+, 4K+) |
 | `t` | Theme per wallpaper (saved in Pollen's wallpaper favorites) |
 | `i` | Flip card for details (resolution, size, colors, reveal, copy, trash) |
-| `p` | Full-screen preview |
-| `m` | Switch target monitor (multi-monitor setups) |
+| `m` / `Shift+M` | Next / previous target monitor (multi-monitor setups) |
 | `u` | Undo last wallpaper change (up to 10 steps) |
 | `h` / `?` | Hide/show top buttons / shortcut bar |
 | `Tab` / `Shift+Tab` | Navigate buttons with keyboard |

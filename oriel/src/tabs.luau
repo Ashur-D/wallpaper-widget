@@ -30,6 +30,10 @@ end
 
 -- What a button opened comes right after it.
 local function setTabStops(barStops, rowStops, backStops)
+  if #barStops == 0 and #rowStops > 0 then
+    tabStops, firstTabStop = rowStops, 1
+    return
+  end
   -- The search button would end the search.
   local stops, first = {}, scene.view.searching and 2 or 1
   for _, stop in ipairs(barStops) do

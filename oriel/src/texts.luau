@@ -32,7 +32,8 @@ function texts.hints()
     hints = {
       { "← →", "browse" },
       { tr("hints.enter"), "apply" },
-      { tr("hints.space"), "random" },
+      { tr("hints.space"), "preview" },
+      { "r", "random" },
       { tr("hints.tab"), "buttons" },
       { "/", "search" },
       { "h", scene.view.showButtons and "hide_buttons" or "show_buttons" },

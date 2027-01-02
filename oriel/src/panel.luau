@@ -128,12 +128,16 @@ carousel.setHooks({
 local function toggle(key)
   if key == "show_buttons" then
     if not visibility.shown("show_buttons") and carousel.row ~= nil then
+      carousel.keepRow()
       carousel.row = nil
       render()
       return
     end
     visibility.toggle(key)
-    if not visibility.shown("show_buttons") then carousel.row = nil end
+    if not visibility.shown("show_buttons") then
+      carousel.keepRow()
+      carousel.row = nil
+    end
   else
     visibility.toggle(key)
   end
@@ -161,10 +165,12 @@ platform.state.watch("strip-click", function(click)
   elseif click.action == "step-row" then
     carousel.stepRow(click.value)
   elseif click.action == "layout" then
+    carousel.keepRow()
     carousel.setLayout(click.value)
   elseif click.action == "row" then
     carousel.toggleRow(click.value)
   elseif click.action == "clear" then
+    carousel.keepRow()
     carousel.clearRow(click.value)
   elseif click.action == "settings" then
     if visibility.isSaved() then
@@ -174,17 +180,22 @@ platform.state.watch("strip-click", function(click)
       panel.close()
     end
   elseif click.action == "folder" then
+    carousel.keepRow()
     -- The same folder again goes back to all.
     carousel.setFolder(click.value ~= "" and click.value ~= carousel.folder and click.value or nil)
   elseif click.action == "color" or click.action == "shape" or click.action == "size" then
+    carousel.keepRow()
     carousel.toggleFilter(click.action, click.value)
   elseif click.action == "filter-kind" then
+    carousel.keepRow()
     carousel.toggleFilterKind(click.value)
   elseif click.action == "hints" then
     toggle("show_shortcuts")
   elseif click.action == "sort" then
+    carousel.keepRow()
     carousel.setSortMode(click.value)
   elseif click.action == "output" then
+    carousel.keepRow()
     carousel.setTargetOutput(click.value ~= "" and click.value or nil)
   elseif click.action == "search" then
     if carousel.searching then carousel.closeSearch() else carousel.openSearch() end
@@ -215,6 +226,7 @@ function onKey(chord, pressed, repeated)
   if not pressed or carousel.isExitPending() then return end
   if not carousel.isPreviewing then
     if TAB_STEPS[chord] then
+      if carousel.row then carousel.keepRow() end
       tabSteps = (tabSteps or 0) + TAB_STEPS[chord]
       render()
       return

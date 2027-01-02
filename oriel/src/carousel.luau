@@ -128,12 +128,44 @@ function carousel.setTargetOutput(name)
   hooks.render()
 end
 
-local function cycleTargetOutput()
+local BRIEF_ROW_SECONDS = "1.5"
+local rowTimerToken = 0
+
+function carousel.keepRow()
+  carousel.isRowBrief = false
+  rowTimerToken = rowTimerToken + 1
+end
+
+function carousel.dismissBriefRow()
+  if not carousel.isRowBrief then return end
+  carousel.isRowBrief = false
+  carousel.row = nil
+  rowTimerToken = rowTimerToken + 1
+end
+
+local function openBriefRow(row)
+  if carousel.row == row and not carousel.isRowBrief then return end
+  carousel.row = row
+  carousel.isRowBrief = true
+  rowTimerToken = rowTimerToken + 1
+  local token = rowTimerToken
+  platform.runAsync({ "sleep", BRIEF_ROW_SECONDS }, function()
+    if token == rowTimerToken and carousel.isRowBrief and carousel.isOpen then
+      carousel.row = nil
+      carousel.isRowBrief = false
+      hooks.render()
+    end
+  end)
+end
+
+local function cycleTargetOutput(delta)
   local names = carousel.outputNames()
   if #names < 2 then return end
-  carousel.row = "monitor"
+  openBriefRow("monitor")
+  local count = #names + 1 -- 0 = all monitors, 1..#names = specific monitor
   local at = carousel.targetOutput and table.find(names, carousel.targetOutput) or 0
-  carousel.setTargetOutput(names[at + 1])
+  local nextAt = (at + (delta or 1)) % count
+  carousel.setTargetOutput(nextAt > 0 and names[nextAt] or nil)
 end
 
 local function passesFilters(wp)
@@ -183,12 +215,13 @@ function carousel.setSortMode(mode)
   hooks.render()
 end
 
-local function cycleSortMode()
+local function cycleSortMode(delta)
   if #carousel.all == 0 or carousel.searching then return end
-  carousel.row = "sort"
-  local at = table.find(sorting.MODES, sorting.mode())
+  openBriefRow("sort")
+  local step = delta or 1
+  local at = table.find(sorting.MODES, sorting.mode()) or 1
   repeat
-    at = at % #sorting.MODES + 1
+    at = (at - 1 + step) % #sorting.MODES + 1
   until carousel.canFilter() or not sorting.needsAnalysis(sorting.MODES[at])
   carousel.setSortMode(sorting.MODES[at])
 end
@@ -239,6 +272,7 @@ end
 -- Opens a row of buttons in place of the one that is open, or closes it. What was chosen in it stays.
 function carousel.toggleRow(row)
   if not canOpenRow(row) then return end
+  carousel.keepRow()
   carousel.row = if carousel.row == row then nil else row
   if carousel.row == "look" then openThemePage() end
   hooks.render()
@@ -249,11 +283,13 @@ function carousel.setFolder(name)
   refilter()
 end
 
-local function cycleFolder()
+local function cycleFolder(delta)
   if #carousel.folders == 0 then return end
-  carousel.row = "folders"
+  openBriefRow("folders")
+  local count = #carousel.folders + 1 -- 0 = all folders, 1..#folders = subfolder
   local at = carousel.folder and table.find(carousel.folders, carousel.folder) or 0
-  carousel.setFolder(carousel.folders[at + 1])
+  local nextAt = (at + (delta or 1)) % count
+  carousel.setFolder(nextAt > 0 and carousel.folders[nextAt] or nil)
 end
 
 -- Without an image tool nothing is known about the wallpapers.
@@ -606,7 +642,7 @@ end
 
 local function cycleLayout(delta)
   if #carousel.all == 0 then return end
-  carousel.row = "layout"
+  openBriefRow("layout")
   local at = table.find(layouts.NAMES, layouts.current()) or 1
   carousel.setLayout(layouts.NAMES[(at - 1 + (delta or 1)) % #layouts.NAMES + 1])
 end
@@ -624,12 +660,16 @@ end
 function carousel.handleKey(chord, repeated)
   if pendingExit then return end
   if chord == "Left" then
+    carousel.dismissBriefRow()
     carousel.step(-1)
   elseif chord == "Right" then
+    carousel.dismissBriefRow()
     carousel.step(1)
   elseif chord == "Up" then
+    carousel.dismissBriefRow()
     carousel.stepRow(-1)
   elseif chord == "Down" then
+    carousel.dismissBriefRow()
     carousel.stepRow(1)
   elseif repeated then
     return
@@ -637,33 +677,44 @@ function carousel.handleKey(chord, repeated)
     carousel.isPreviewing = false
     if chord == "Return" then carousel.applySelected() else hooks.render() end
   elseif chord == "Return" then
+    carousel.dismissBriefRow()
     carousel.applySelected()
-  elseif chord == "Space" then
+  elseif chord == "Space" or chord == "p" then
+    carousel.dismissBriefRow()
+    carousel.togglePreview()
+  elseif chord == "r" then
+    carousel.dismissBriefRow()
     applyRandom()
   elseif chord == "slash" or chord == "shift+slash" then
+    carousel.dismissBriefRow()
     carousel.openSearch()
   elseif chord == "m" then
-    cycleTargetOutput()
+    cycleTargetOutput(1)
+  elseif chord == "shift+U004d" or chord == "shift+m" then
+    cycleTargetOutput(-1)
   elseif chord == "d" then
-    cycleFolder()
+    cycleFolder(1)
+  elseif chord == "shift+U0044" or chord == "shift+d" then
+    cycleFolder(-1)
   elseif chord == "i" then
+    carousel.dismissBriefRow()
     carousel.turnCard()
-  elseif chord == "p" then
-    carousel.togglePreview()
   elseif chord == "Delete" then
-    -- While searching, it is easily pressed for the text.
-    if not carousel.searching then carousel.requestTrash() end
+    if carousel.searching then carousel.closeSearch() else carousel.requestTrash() end
   elseif chord == "v" then
     cycleLayout(1)
   elseif chord == "shift+U0056" or chord == "shift+v" then
     cycleLayout(-1)
-  elseif chord == "t" or chord == "l" then
+  elseif chord == "t" then
     carousel.toggleRow("look")
   elseif chord == "f" then
     carousel.toggleRow("filters")
   elseif chord == "s" then
-    cycleSortMode()
+    cycleSortMode(1)
+  elseif chord == "shift+U0053" or chord == "shift+s" then
+    cycleSortMode(-1)
   elseif chord == "u" then
+    carousel.dismissBriefRow()
     carousel.undo()
   end
 end
@@ -688,6 +739,8 @@ function carousel.open()
   carousel.query = ""
   carousel.folder = nil
   carousel.row = nil
+  carousel.keepRow()
+  carousel.targetOutput = nil
   carousel.filterKind = nil
   carousel.isPreviewing = false
   turnToFront()
@@ -720,6 +773,7 @@ end
 
 function carousel.close()
   carousel.isOpen = false
+  carousel.keepRow()
 end
 
 return carousel
